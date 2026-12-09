@@ -59,6 +59,9 @@ class AudioEngine {
   private micGain: GainNode | null = null;
   private clipGain: GainNode | null = null;
   private monitorGain: GainNode | null = null;
+  private micAnalyser: AnalyserNode | null = null;
+  private sendAnalyser: AnalyserNode | null = null;
+  private levelBuffer = new Float32Array(1024);
   private micSource: MediaStreamAudioSourceNode | null = null;
   private micStream: MediaStream | null = null;
   private clipSource: AudioBufferSourceNode | null = null;
@@ -74,14 +77,41 @@ class AudioEngine {
       this.micGain = this.ctx.createGain();
       this.clipGain = this.ctx.createGain();
       this.monitorGain = this.ctx.createGain();
+      this.micAnalyser = this.ctx.createAnalyser();
+      this.sendAnalyser = this.ctx.createAnalyser();
+      this.micAnalyser.fftSize = this.sendAnalyser.fftSize = this.levelBuffer.length;
       this.micGain.connect(this.destination);
       this.clipGain.connect(this.destination);
+      this.micGain.connect(this.sendAnalyser);
+      this.clipGain.connect(this.sendAnalyser);
       this.clipGain.connect(this.monitorGain);
       this.monitorGain.connect(this.ctx.destination);
+      const ctx = this.ctx;
+      ctx.addEventListener('statechange', () => {
+        log.info('audio', `AudioContext: ${ctx.state}`);
+        if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') void ctx.resume().catch(() => undefined);
+      });
       this.applyGains();
       void this.applySink();
     }
     return this.ctx;
+  }
+
+  /** RMS levels (0…1) of the raw microphone and of the mix that is sent into the call. */
+  levels() {
+    return { mic: this.rms(this.micAnalyser), send: this.rms(this.sendAnalyser), contextState: this.ctx?.state ?? 'none' };
+  }
+
+  private rms(node: AnalyserNode | null) {
+    if (!node) return 0;
+    node.getFloatTimeDomainData(this.levelBuffer);
+    let sum = 0;
+    for (const v of this.levelBuffer) sum += v * v;
+    return Math.sqrt(sum / this.levelBuffer.length);
+  }
+
+  get outputTrackId(): string | undefined {
+    return this.destination?.stream.getAudioTracks()[0]?.id;
   }
 
   /** Must be called from a user gesture at least once (autoplay policy). */
@@ -111,6 +141,7 @@ class AudioEngine {
       this.micStream = stream;
       this.micSource = ctx.createMediaStreamSource(stream);
       this.micSource.connect(this.micGain!);
+      this.micSource.connect(this.micAnalyser!);
       const track = stream.getAudioTracks()[0];
       track?.addEventListener('ended', () => {
         log.warn('audio', 'Mikrofon-Track wurde beendet (Gerät getrennt?)');

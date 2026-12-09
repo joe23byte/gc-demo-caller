@@ -38,6 +38,8 @@ export function Diagnostics() {
   const [filter, setFilter] = useState<Filter>('all');
 
   const visible = entries.filter((e) => matches(e, filter)).slice(-200).reverse();
+  const media = phoneState.media;
+  const pct = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${Math.round(v * 1000) / 10} %`);
 
   const rows: [string, string][] = [
     ['WebRTC SDK', phoneState.sdkVersion],
@@ -49,7 +51,11 @@ export function Diagnostics() {
     ['Anruf', phoneState.call ? `${phoneState.call.phase}${phoneState.call.conversationId ? ` · ${phoneState.call.conversationId.slice(0, 8)}…` : ''}` : '–'],
     ['PeerConnection', phoneState.peerConnectionState ?? '–'],
     ['ICE', phoneState.iceConnectionState ?? '–'],
-    ['Mikrofon', engine.micActive ? `aktiv${engine.roleMicEnabled ? '' : ' (Rolle: stumm)'}` : 'aus'],
+    ['Mikrofon', engine.micActive ? `aktiv${engine.roleMicEnabled ? '' : ' (Rolle: stumm)'}${engine.micDeviceLabel ? ` · ${engine.micDeviceLabel}` : ''}` : 'aus'],
+    ['Pegel Mikro / Mix', media ? `${pct(media.micLevel)} / ${pct(media.sendLevel)} · AudioContext ${media.contextState}` : '–'],
+    ['WebRTC-Sendepegel', media ? pct(media.rtpLevel) : '–'],
+    ['RTP gesendet / empfangen', media ? `${media.packetsSent} / ${media.packetsReceived} Pakete` : '–'],
+    ['Sitzung sendet App-Audio', media ? (media.sendingAppStream === null ? '–' : media.sendingAppStream ? 'ja' : 'nein') : '–'],
     ['Rolle', `${role.role === 'customer' ? 'Customer' : 'Agent'} Mode · Fenster ${role.windowFocused ? 'im Fokus' : 'ohne Fokus'}`],
     ['Agent-Link', agent.active ? `${agent.polling ? 'überwacht' : 'gestoppt'}${agent.call ? ` · Call ${agent.call.muted ? 'stumm' : 'aktiv'}` : ''}` : 'aus'],
     ['Secure Context', window.isSecureContext ? 'ja' : 'nein (Mikrofon nicht verfügbar)']

@@ -29,6 +29,7 @@ export function InCallView({ call, onOpenAudio, onOpenInjection }: { call: Activ
   const engine = useStore(audioEngine.store);
   const agent = useStore(agentLink.store);
   const auth = useStore(authStore);
+  const mediaWarning = useStore(phone.store).media?.warning;
   const [keypad, setKeypad] = useState(false);
   const [dtmf, setDtmf] = useState('');
   const ended = call.phase === 'ended';
@@ -77,6 +78,11 @@ export function InCallView({ call, onOpenAudio, onOpenInjection }: { call: Activ
           </div>
           <div className="role-meta">{roleMeta}</div>
           {agent.lastError && auth.agent && <div className="role-meta" style={{ color: '#ff8a80' }}>{agent.lastError}</div>}
+          {mediaWarning && (
+            <div className="role-meta" role="alert" style={{ color: '#ff8a80' }}>
+              {mediaWarning}
+            </div>
+          )}
         </>
       )}
 

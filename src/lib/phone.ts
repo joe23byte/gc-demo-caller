@@ -31,6 +31,21 @@ export interface ActiveCall {
   error?: string;
 }
 
+export interface MediaHealth {
+  /** RMS of the raw microphone (0…1). */
+  micLevel: number;
+  /** RMS of the mix handed to WebRTC (0…1). */
+  sendLevel: number;
+  /** audioLevel of the WebRTC media source as reported by getStats (0…1). */
+  rtpLevel: number | null;
+  packetsSent: number;
+  packetsReceived: number;
+  /** Whether the session's audio sender carries the app's mixer track. */
+  sendingAppStream: boolean | null;
+  contextState: string;
+  warning: string | null;
+}
+
 export interface PhoneState {
   status: PhoneStatus;
   statusDetail?: string;
@@ -42,6 +57,7 @@ export interface PhoneState {
   iceConnectionState?: RTCIceConnectionState;
   persistentConnection: boolean;
   sdkVersion: string;
+  media: MediaHealth | null;
 }
 
 export interface CallEndInfo {
@@ -53,6 +69,10 @@ export interface CallEndInfo {
 export const WEBRTC_STATION_TYPE = 'inin_webrtc_softphone';
 
 const ENDED_DISPLAY_MS = 1600;
+/** Below this RMS the microphone delivers digital silence (blocked by the OS or a dead/virtual device), not a quiet room. */
+const DIGITAL_SILENCE = 0.00001;
+const SILENCE_WARN_AFTER_SEC = 5;
+const NO_PACKETS_WARN_AFTER_SEC = 4;
 
 class CallerPhone {
   readonly store = new Store<PhoneState>({
@@ -62,7 +82,8 @@ class CallerPhone {
     stationsLoaded: false,
     call: null,
     persistentConnection: false,
-    sdkVersion: GenesysCloudWebrtcSdk.VERSION
+    sdkVersion: GenesysCloudWebrtcSdk.VERSION,
+    media: null
   });
 
   private sdk: GenesysCloudWebrtcSdk | null = null;
@@ -74,6 +95,9 @@ class CallerPhone {
   private outputMuted = false;
   private outputDeviceId = '';
   private releaseMicTimer: number | null = null;
+  private mediaTimer: number | null = null;
+  private inputDeviceId = '';
+  private mediaCheck = { lastPacketsSent: -1, noPacketsSec: 0, silentSec: 0, repairAttempted: false, warned: new Set<string>() };
   onCallEnded: ((info: CallEndInfo) => void) | null = null;
   onCallConnected: (() => void) | null = null;
 
@@ -93,11 +117,12 @@ class CallerPhone {
     return this.store.get().station?.type === WEBRTC_STATION_TYPE;
   }
 
-  async connect(params: { accessToken: string; region: string; apis: PlatformApis; userId: string; outputDeviceId: string }) {
+  async connect(params: { accessToken: string; region: string; apis: PlatformApis; userId: string; outputDeviceId: string; inputDeviceId: string }) {
     await this.disconnect();
     this.apis = params.apis;
     this.userId = params.userId;
     this.outputDeviceId = params.outputDeviceId;
+    this.inputDeviceId = params.inputDeviceId;
     this.store.set({ status: 'connecting', statusDetail: undefined, station: null, stations: [], stationsLoaded: false });
     log.info('sdk', `WebRTC SDK ${GenesysCloudWebrtcSdk.VERSION} wird initialisiert`, { region: params.region });
 
@@ -115,6 +140,8 @@ class CallerPhone {
       originAppVersion: __APP_VERSION__,
       defaults: {
         audioElement: this.audioElement,
+        // Used if the SDK starts media itself, e.g. when it auto-answers an eager persistent connection.
+        audioDeviceId: params.inputDeviceId || null,
         outputDeviceId: params.outputDeviceId || null,
         micAutoGainControl: true,
         micEchoCancellation: true,
@@ -174,9 +201,15 @@ class CallerPhone {
       });
     });
     sdk.on('sessionStarted', (session: IExtendedMediaSession) => {
-      log.info('webrtc', 'WebRTC-Sitzung gestartet', { sessionId: session.id, conversationId: session.conversationId });
+      log.info('webrtc', 'WebRTC-Sitzung gestartet', {
+        sessionId: session.id,
+        conversationId: session.conversationId,
+        persistentPreconnect: session.privAnswerMode === 'Auto'
+      });
       this.watchPeerConnection(session);
       this.applyOutputState();
+      const call = this.store.get().call;
+      if (call && call.phase !== 'ended') this.startMediaMonitor();
     });
     sdk.on('sessionEnded', (session: IExtendedMediaSession, reason) => {
       log.info('webrtc', `WebRTC-Sitzung beendet (${reason?.condition ?? 'unbekannt'})`, { sessionId: session.id });
@@ -269,6 +302,7 @@ class CallerPhone {
     };
     this.store.set({ call });
 
+    this.inputDeviceId = params.inputDeviceId;
     try {
       await audioEngine.startMic(params.inputDeviceId || undefined);
       sdk.setDefaultAudioStream(audioEngine.outputStream);
@@ -281,6 +315,7 @@ class CallerPhone {
       this.updateCall({ conversationId: result.id, phase: this.store.get().call?.phase === 'starting' ? 'contacting' : this.store.get().call?.phase });
       log.info('app', 'Konversation erstellt', { conversationId: result.id });
       if (this.lastConversationEvent) this.processConversationUpdate(this.lastConversationEvent);
+      if (this.store.get().call?.phase !== 'ended') this.startMediaMonitor();
     } catch (error) {
       const d = describeError(error);
       const message =
@@ -339,6 +374,7 @@ class CallerPhone {
         patch.connectedAt = Date.now();
         log.info('app', 'Gespräch verbunden');
         window.setTimeout(() => this.onCallConnected?.(), 0);
+        this.startMediaMonitor();
       }
     }
     if (patch.phase && patch.phase !== call.phase) log.debug('app', `Anrufstatus: ${patch.phase}`);
@@ -351,6 +387,7 @@ class CallerPhone {
     const endedAt = Date.now();
     const ended: ActiveCall = { ...call, phase: 'ended', endedAt, error: error ?? call.error };
     this.store.set({ call: ended });
+    this.stopMediaMonitor();
     audioEngine.stopClip();
     const durationSec = call.connectedAt ? Math.round((endedAt - call.connectedAt) / 1000) : 0;
     const outcome = call.connectedAt ? 'completed' : error || call.error ? 'failed' : 'cancelled';
@@ -365,6 +402,99 @@ class CallerPhone {
         if (!this.store.get().persistentConnection) audioEngine.stopMic();
       }
     }, 2500);
+  }
+
+  /* ---------------- Outgoing audio health ---------------- */
+
+  private activeSoftphoneSession(): IExtendedMediaSession | undefined {
+    return this.sdk?.sessionManager?.getAllActiveSessions?.().find((s) => s.sessionType === SessionTypes.softphone);
+  }
+
+  private startMediaMonitor() {
+    if (this.mediaTimer !== null) return;
+    this.mediaCheck = { lastPacketsSent: -1, noPacketsSec: 0, silentSec: 0, repairAttempted: false, warned: new Set() };
+    this.mediaTimer = window.setInterval(() => void this.sampleMedia(), 1000);
+    void this.sampleMedia();
+  }
+
+  private stopMediaMonitor() {
+    if (this.mediaTimer !== null) window.clearInterval(this.mediaTimer);
+    this.mediaTimer = null;
+    this.store.set({ media: null });
+  }
+
+  private warnOnce(key: string, message: string, details?: unknown) {
+    if (this.mediaCheck.warned.has(key)) return;
+    this.mediaCheck.warned.add(key);
+    log.warn('audio', message, details);
+  }
+
+  private async sampleMedia() {
+    const call = this.store.get().call;
+    if (!call || call.phase === 'ended' || call.phase === 'starting' || this.mediaTimer === null) return;
+    const connected = call.phase === 'connected';
+    const session = this.activeSoftphoneSession();
+    const pc = session?.peerConnection;
+    const levels = audioEngine.levels();
+    const check = this.mediaCheck;
+
+    let packetsSent = 0;
+    let packetsReceived = 0;
+    let rtpLevel: number | null = null;
+    if (pc) {
+      try {
+        (await pc.getStats()).forEach((r) => {
+          if (r.kind !== 'audio') return;
+          if (r.type === 'outbound-rtp') packetsSent += r.packetsSent ?? 0;
+          if (r.type === 'inbound-rtp') packetsReceived += r.packetsReceived ?? 0;
+          if (r.type === 'media-source' && typeof r.audioLevel === 'number') rtpLevel = r.audioLevel;
+        });
+      } catch {
+        /* stats are best effort */
+      }
+    }
+
+    const sender = pc?.getSenders().find((s) => s.track?.kind === 'audio') ?? pc?.getSenders().find((s) => !s.track);
+    const appTrackId = audioEngine.outputTrackId;
+    const sendingAppStream = pc && appTrackId ? sender?.track?.id === appTrackId : null;
+
+    if (sendingAppStream === false && session && this.sdk && !check.repairAttempted) {
+      check.repairAttempted = true;
+      log.warn('webrtc', 'Die WebRTC-Sitzung sendet nicht den Audiostrom der App – wird umgestellt', {
+        senderTrack: sender?.track ? sender.track.label || 'ohne Bezeichnung' : 'kein Track'
+      });
+      try {
+        if (!audioEngine.store.get().micActive) await audioEngine.startMic(this.inputDeviceId || undefined);
+        await this.sdk.updateOutgoingMedia({ session, stream: audioEngine.outputStream });
+        log.info('webrtc', 'Ausgehendes Audio auf den Audiostrom der App umgestellt');
+      } catch (error) {
+        log.error('webrtc', `Ausgehendes Audio konnte nicht umgestellt werden: ${errorText(error)}`);
+      }
+    }
+
+    if (levels.contextState === 'suspended' || levels.contextState === 'interrupted') {
+      this.warnOnce('ctx', `Audio-Engine ist pausiert (${levels.contextState}) – wird fortgesetzt`);
+      void audioEngine.resume();
+    }
+
+    const micExpected = connected && audioEngine.store.get().roleMicEnabled && !call.muted && !call.held && audioEngine.store.get().micActive;
+    check.silentSec = micExpected && levels.mic < DIGITAL_SILENCE ? check.silentSec + 1 : 0;
+    if (check.lastPacketsSent >= 0 && pc && connected) check.noPacketsSec = packetsSent > check.lastPacketsSent ? 0 : check.noPacketsSec + 1;
+    check.lastPacketsSent = packetsSent;
+
+    let warning: string | null = null;
+    if (check.silentSec >= SILENCE_WARN_AFTER_SEC) {
+      const label = audioEngine.store.get().micDeviceLabel;
+      warning = `Kein Signal vom Mikrofon${label ? ` „${label}“` : ''}. Unter „Audio“ ein anderes Mikrofon wählen oder die Mikrofonfreigabe des Betriebssystems für den Browser prüfen.`;
+      this.warnOnce('silent', 'Mikrofon liefert digitale Stille', { label });
+    } else if (check.noPacketsSec >= NO_PACKETS_WARN_AFTER_SEC) {
+      warning = 'Es werden keine Audiodaten gesendet. Verbindung (PeerConnection/ICE) in der Diagnose prüfen.';
+      this.warnOnce('packets', 'Keine ausgehenden RTP-Pakete', { packetsSent });
+    }
+
+    this.store.set({
+      media: { micLevel: levels.mic, sendLevel: levels.send, rtpLevel, packetsSent, packetsReceived, sendingAppStream, contextState: levels.contextState, warning }
+    });
   }
 
   private clearEndedTimer() {
@@ -483,7 +613,13 @@ class CallerPhone {
   }
 
   async setInputDevice(deviceId: string) {
+    this.inputDeviceId = deviceId;
     await audioEngine.switchMic(deviceId);
+    try {
+      await this.sdk?.updateDefaultDevices({ audioDeviceId: deviceId || null, updateActiveSessions: false });
+    } catch (error) {
+      log.warn('audio', `Standardmikrofon des SDK konnte nicht gesetzt werden: ${errorText(error)}`);
+    }
   }
 
   setAccessToken(token: string) {
@@ -495,6 +631,7 @@ class CallerPhone {
     this.sdk = null;
     this.apis = null;
     this.clearEndedTimer();
+    this.stopMediaMonitor();
     audioEngine.stopClip();
     audioEngine.stopMic();
     this.store.set({ status: 'offline', statusDetail: undefined, station: null, stations: [], stationsLoaded: false, call: null, peerConnectionState: undefined, iceConnectionState: undefined });

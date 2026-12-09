@@ -226,7 +226,8 @@ export async function connectPhone() {
       region: session.region,
       apis: session.apis,
       userId: session.user.id,
-      outputDeviceId: settingsStore.get().outputDeviceId
+      outputDeviceId: settingsStore.get().outputDeviceId,
+      inputDeviceId: settingsStore.get().inputDeviceId
     });
   } catch {
     /* status and error are exposed through phone.store */

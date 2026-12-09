@@ -312,6 +312,13 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
                 </td>
               </tr>
               <tr>
+                <td>Ich höre die Gegenseite, sie mich nicht</td>
+                <td>
+                  Im Gespräch erscheint ein Hinweis, wenn das Mikrofon nur Stille liefert. Unter „Audio“ das richtige Mikrofon wählen und in macOS (Systemeinstellungen → Datenschutz &
+                  Sicherheit → Mikrofon) bzw. Windows den Browser freigeben. In der Diagnose zeigen „Pegel Mikro / Mix“ und „RTP gesendet“, ob Ton gesendet wird.
+                </td>
+              </tr>
+              <tr>
                 <td>Mikrofon blockiert</td>
                 <td>Mikrofonzugriff über das Schloss-Symbol der Adressleiste erlauben. Die App muss per HTTPS (oder localhost) laufen.</td>
               </tr>

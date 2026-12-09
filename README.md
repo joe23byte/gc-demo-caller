@@ -325,6 +325,7 @@ Ein vertraulicher OAuth-Client (mit Client Secret) wird für keinen Anwendungsfa
 | Kein WebRTC-Telefon gefunden | Telefon anlegen und unter „WebRTC-Telefon“ zuordnen |
 | Anruf endet sofort | Outbound Route und Nummernplan der Site prüfen, E.164-Format verwenden; Details in der Diagnose |
 | Verbunden, aber kein Ton | In der Diagnose PeerConnection/ICE prüfen. `failed` deutet auf Firewall/VPN hin, die WebRTC-Medien (STUN/TURN, UDP) blockiert – siehe [Genesys-Netzwerkanforderungen](https://help.mypurecloud.com/articles/network-requirements/) |
+| Ich höre die Gegenseite, sie mich nicht | Im Gespräch erscheint ein Hinweis, wenn das Mikrofon nur Stille liefert. Unter „Audio“ das richtige Mikrofon wählen und dem Browser in macOS/Windows den Mikrofonzugriff erlauben. „Pegel Mikro / Mix“ und „RTP gesendet“ in der Diagnose zeigen, ob Ton gesendet wird |
 | Mikrofon blockiert | Mikrofonzugriff über das Schloss-Symbol in der Adressleiste erlauben |
 | Anruf wird woanders angenommen | Weitere Tabs/Fenster dieser App oder die Genesys-Cloud-Oberfläche des Caller-Benutzers schließen |
 | Agent-Mikrofon reagiert nicht | Mit dem Agenten anmelden, der das Gespräch führt; Scope `conversations` und Berechtigungen prüfen |
