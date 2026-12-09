@@ -46,7 +46,7 @@ Ein eigenständiges WebRTC-Softphone im Stil der iPhone-Telefon-App, mit dem Sol
 - Caller-Org: Profilname, Region, OAuth Client ID, optionale Org-ID-Prüfung, automatisch erzeugte kopierbare Redirect URI, Login/Logout, angemeldeter Benutzer, automatische Erkennung bzw. Auswahl des WebRTC-Telefons, optionale Caller ID.
 - „Technischer Test: Access Token manuell“ – für technische Tests mit einem selbst erzeugten User Access Token.
 - Optionale Agent-Org (standardmäßig deaktiviert und eingeklappt) mit eigener Region, Client ID und Anmeldung.
-- Rollenwechsel, Audio, Darstellung (Hell/Dunkel/System, schmales Fenster), Datenschutz, Diagnose.
+- Rollenwechsel, Audio, Darstellung (Persona für den Titel „Telefon von …“, Hell/Dunkel/System, schmales Fenster), Datenschutz, Diagnose.
 
 **Weiteres**
 

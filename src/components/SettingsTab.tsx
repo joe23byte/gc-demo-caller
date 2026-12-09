@@ -514,6 +514,10 @@ export function SettingsTab({ onOpenHelp }: { onOpenHelp: () => void }) {
       <div className="group-header">Darstellung</div>
       <div className="group">
         <div className="field">
+          <label htmlFor="persona-name">Persona</label>
+          <input id="persona-name" value={settings.personaName} maxLength={40} placeholder="z. B. Max Mustermann" onChange={(e) => updateSettings({ personaName: e.target.value })} />
+        </div>
+        <div className="field">
           <span className="field-label">Erscheinung</span>
           <div className="segmented" style={{ margin: 0, width: 210 }}>
             {(
@@ -535,7 +539,9 @@ export function SettingsTab({ onOpenHelp }: { onOpenHelp: () => void }) {
           </button>
         )}
       </div>
-      {!isCompactWindow && <div className="group-footer">Das neue Fenster übernimmt die Telefonverbindung; dieser Tab geht dann offline.</div>}
+      <div className="group-footer">
+        Die Persona erscheint oben als „Telefon von …“.{!isCompactWindow && ' Das schmale Fenster übernimmt die Telefonverbindung; dieser Tab geht dann offline.'}
+      </div>
 
       <div className="group-header">Datenschutz & Speicher</div>
       <div className="group">

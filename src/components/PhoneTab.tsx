@@ -8,7 +8,6 @@ import {
   historyStore,
   authStore,
   settingsStore,
-  activeProfile,
   startCall,
   normalizeNumber,
   findFavoriteByNumber,
@@ -60,12 +59,10 @@ function useCallReadiness() {
 function KeypadView({ onOpenSettings, onOpenAudio }: { onOpenSettings: () => void; onOpenAudio: () => void }) {
   const { number } = useStore(dialStore);
   const favorites = useStore(favoritesStore);
-  const auth = useStore(authStore);
   const settings = useStore(settingsStore);
   const { ready, hint } = useCallReadiness();
   const [pressedKey, setPressedKey] = useState<string | null>(null);
   const match = useMemo(() => findFavoriteByNumber(number), [number, favorites]);
-  const profile = activeProfile();
 
   const press = (key: string) => {
     if (settings.dtmfTones) audioEngine.playKeyTone(key);
@@ -131,15 +128,8 @@ function KeypadView({ onOpenSettings, onOpenAudio }: { onOpenSettings: () => voi
     };
   });
 
-  const identity = auth.caller
-    ? [profile.callerIdName || auth.caller.user.name, profile.callerIdNumber || primaryPhone(auth.caller.user)].filter(Boolean).join(' · ')
-    : '';
-
   return (
     <>
-      <div className="identity" title="Eigene Caller Identity">
-        {identity ? `Anrufer: ${identity}` : ''}
-      </div>
       <div className="number-display">
         {match && (
           <div className="contact-name" key={match.id} title={match.description || match.name}>
@@ -185,12 +175,6 @@ function KeypadView({ onOpenSettings, onOpenAudio }: { onOpenSettings: () => voi
       </div>
     </>
   );
-}
-
-export function primaryPhone(user: GC.User): string {
-  const contacts = [...(user.primaryContactInfo ?? []), ...(user.addresses ?? [])];
-  const phoneContact = contacts.find((c) => c.mediaType === 'PHONE' && (c.address || c.display));
-  return phoneContact?.display || phoneContact?.address || '';
 }
 
 function RecentsView() {

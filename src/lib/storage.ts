@@ -36,6 +36,8 @@ export interface AppSettings {
   injectionMixMic: boolean;
   injectionMonitor: boolean;
   dtmfTones: boolean;
+  /** Shown as "Telefon von …" at the top; purely cosmetic for the demo. */
+  personaName: string;
 }
 
 export interface Favorite {
@@ -117,7 +119,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   injectionVolume: 0.8,
   injectionMixMic: true,
   injectionMonitor: true,
-  dtmfTones: true
+  dtmfTones: true,
+  personaName: ''
 };
 
 export function loadProfiles(): ConnectionProfile[] {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PhoneTab } from './components/PhoneTab';
 import { FavoritesTab } from './components/FavoritesTab';
 import { SettingsTab } from './components/SettingsTab';
@@ -60,7 +60,12 @@ export function App() {
   const phoneState = useStore(phone.store);
   const ui = useStore(uiStore);
   const auth = useStore(authStore);
+  const persona = useStore(settingsStore).personaName.trim();
   const call = phoneState.call;
+
+  useEffect(() => {
+    document.title = persona ? `Telefon von ${persona}` : 'Genesys Demo Caller';
+  }, [persona]);
 
   return (
     <div className={`app-shell${isCompactWindow ? ' compact' : ''}`}>
@@ -71,6 +76,11 @@ export function App() {
             <InfoIcon size={22} />
           </button>
         </header>
+        {persona && (
+          <div className="device-title" title={`Telefon von ${persona}`}>
+            Telefon von {persona}
+          </div>
+        )}
 
         {ui.otherInstanceActive && phoneState.status === 'offline' && auth.caller && (
           <div className="notice warn" style={{ marginTop: 4 }}>

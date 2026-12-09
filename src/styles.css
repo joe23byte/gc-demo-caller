@@ -127,6 +127,7 @@ textarea {
   display: flex;
   flex-direction: column;
   isolation: isolate;
+  container-type: size;
 }
 
 .app-shell.compact,
@@ -173,6 +174,19 @@ textarea {
   padding: calc(14px + env(safe-area-inset-top)) 18px 4px;
   min-height: 52px;
   z-index: 3;
+}
+
+.device-title {
+  flex: none;
+  margin: -2px 0 4px;
+  padding: 0 24px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--label-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .status-pill {
@@ -366,26 +380,15 @@ textarea {
   background: #636366;
 }
 
-.identity {
-  text-align: center;
-  font-size: 12.5px;
-  color: var(--label-2);
-  margin-top: 10px;
-  min-height: 16px;
-  padding: 0 24px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .number-display {
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 96px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  padding: 0 22px 6px;
+  /* Lift number and name off the keypad only when the device has spare height. */
+  padding: 0 22px clamp(6px, calc(100cqh - 800px), 48px);
 }
 
 .number-display .number {
@@ -550,6 +553,16 @@ textarea {
 .backspace.hidden {
   opacity: 0;
   pointer-events: none;
+}
+
+@container (max-height: 780px) {
+  .dialpad {
+    row-gap: 10px;
+    padding-bottom: 10px;
+  }
+  .call-row {
+    padding-bottom: 10px;
+  }
 }
 
 .call-hint {
