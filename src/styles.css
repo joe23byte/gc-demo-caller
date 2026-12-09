@@ -434,23 +434,16 @@ textarea {
   color: var(--label);
 }
 
-.quick-favorites {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 6px 20px 10px;
-  scrollbar-width: none;
-  mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
-}
-
-.quick-favorites::-webkit-scrollbar {
-  display: none;
-}
-
-.quick-favorites .chip .mini-avatar {
-  width: 20px;
-  height: 20px;
-  font-size: 10px;
+.number-display .contact-name {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 4px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: fadeIn 0.18s ease;
 }
 
 .dialpad {
@@ -704,15 +697,6 @@ textarea {
 
 .avatar.large.emoji {
   font-size: 50px;
-}
-
-.mini-avatar {
-  display: inline-grid;
-  place-items: center;
-  border-radius: 50%;
-  color: #fff;
-  font-weight: 600;
-  background: var(--c);
 }
 
 .empty {

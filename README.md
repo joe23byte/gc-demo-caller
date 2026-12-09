@@ -30,7 +30,7 @@ Ein eigenständiges WebRTC-Softphone im Stil der iPhone-Telefon-App, mit dem Sol
 **Telefon**
 
 - Nummernfeld mit Wähltastatur inkl. `*` und `#`, Tastatureingabe, Einfügen aus der Zwischenablage, langes Drücken auf `0` für `+`.
-- Schnellauswahl gespeicherter Favoriten, lokale Anrufliste („Zuletzt“).
+- Passt die Nummer zu einem Favoriten, steht dessen Name groß über der Nummer. Dazu kommt eine lokale Anrufliste („Verlauf“).
 - Anrufen und Auflegen, Verbindungsstatus, Gesprächsdauer, Anzeige der eigenen Identität.
 - iPhone-ähnliche Gesprächsansicht: Stumm, Tastenfeld (DTMF), Audiogeräte, Halten, Einspielen, Auto-Rolle.
 - Auswahl von Mikrofon und Lautsprecher (Ausgabeauswahl, wo der Browser es unterstützt).

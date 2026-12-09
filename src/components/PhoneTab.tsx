@@ -141,34 +141,23 @@ function KeypadView({ onOpenSettings, onOpenAudio }: { onOpenSettings: () => voi
         {identity ? `Anrufer: ${identity}` : ''}
       </div>
       <div className="number-display">
+        {match && (
+          <div className="contact-name" key={match.id} title={match.description || match.name}>
+            {match.name}
+          </div>
+        )}
         <div className={`number${number ? '' : ' placeholder'}`} style={{ fontSize: numberFontSize(number.length) }} aria-live="polite">
           {number || ' '}
         </div>
         <div className="meta">
-          {match ? (
-            <span className="chip neutral">{match.name}</span>
-          ) : (
-            <button className="chip" onClick={() => void paste()} aria-label="Rufnummer aus Zwischenablage einfügen">
-              <ClipboardIcon size={14} /> Einfügen
-            </button>
-          )}
+          <button className="chip" onClick={() => void paste()} aria-label="Rufnummer aus Zwischenablage einfügen">
+            <ClipboardIcon size={14} /> Einfügen
+          </button>
           <button className="chip" onClick={onOpenAudio} aria-label="Audiogeräte auswählen">
             <HeadphonesIcon size={14} /> Audio
           </button>
         </div>
       </div>
-      {favorites.length > 0 && (
-        <div className="quick-favorites" aria-label="Schnellauswahl">
-          {favorites.slice(0, 12).map((f) => (
-            <button key={f.id} className="chip neutral" onClick={() => setNumber(normalizeNumber(f.number))} title={f.number}>
-              <span className="mini-avatar" style={{ ['--c' as string]: f.color, width: 20, height: 20, fontSize: 10 }}>
-                {f.icon?.trim() ? f.icon.trim().slice(0, 2) : f.name.slice(0, 1).toUpperCase()}
-              </span>
-              {f.name}
-            </button>
-          ))}
-        </div>
-      )}
       <Dialpad onKey={press} pressedKey={pressedKey} />
       <div className="call-hint">
         {hint === 'login' && <button onClick={onOpenSettings}>Zum Telefonieren in den Einstellungen anmelden</button>}
