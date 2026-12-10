@@ -172,7 +172,10 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
             <li>
               Zielnummern im <b>E.164-Format</b> wählen, z. B. <code>+4930123456</code>. Die App übergibt die Nummer unverändert an <code>POST /api/v2/conversations/calls</code>.
             </li>
-            <li>Die angezeigte Rufnummer (Caller ID) bestimmen Site/Trunk; optional kann im Profil eine Caller ID übergeben werden, sofern Trunk und Carrier das zulassen.</li>
+            <li>
+              Die angezeigte Rufnummer (Caller ID) bestimmt standardmäßig der Trunk. Unter <b>Einstellungen → Ausgehende Nummern</b> können mehrere Nummern hinterlegt und auf dem Tastenfeld links neben der Anruftaste
+              („von …“) gewählt werden. Ob sie beim Empfänger erscheint, entscheiden Trunk und Carrier.
+            </li>
           </ul>
         </div>
 

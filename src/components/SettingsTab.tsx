@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Switch, copyText, initials, useNow } from './ui';
-import { ChevronRightIcon, CopyIcon, WindowIcon, InfoIcon } from './Icons';
+import { ChevronRightIcon, CopyIcon, WindowIcon, InfoIcon, TrashIcon } from './Icons';
 import { DeviceFields } from './AudioSheets';
 import { Diagnostics } from './Diagnostics';
 import { useStore } from '../lib/store';
@@ -27,6 +27,8 @@ import {
   resetAllLocalData,
   openCompactWindow,
   isCompactWindow,
+  addCallerId,
+  removeCallerId,
   showToast,
   type OrgSession
 } from '../lib/controller';
@@ -321,20 +323,59 @@ function ProfileFields({ profile }: { profile: ConnectionProfile }) {
 
       <StationSection />
 
+      <CallerIdSection profile={profile} />
+    </>
+  );
+}
+
+function CallerIdSection({ profile }: { profile: ConnectionProfile }) {
+  const [number, setNumber] = useState('');
+  const [label, setLabel] = useState('');
+  const set = (patch: Partial<ConnectionProfile>) => updateProfile(profile.id, patch);
+  const add = () => {
+    if (addCallerId(number, label)) {
+      setNumber('');
+      setLabel('');
+    }
+  };
+  return (
+    <>
       <div className="group">
-        <Collapsible title="Caller ID (optional)">
+        <Collapsible title="Ausgehende Nummern (optional)" defaultOpen={profile.callerIds.length > 0}>
+          {profile.callerIds.map((c) => (
+            <div className="field" key={c.id}>
+              <span className="field-label mono">{c.number}</span>
+              <input
+                value={c.label}
+                placeholder="Bezeichnung"
+                aria-label={`Bezeichnung für ${c.number}`}
+                onChange={(e) => set({ callerIds: profile.callerIds.map((o) => (o.id === c.id ? { ...o, label: e.target.value } : o)) })}
+              />
+              <button className="round-action danger" onClick={() => removeCallerId(c.id)} aria-label={`${c.number} entfernen`}>
+                <TrashIcon size={13} />
+              </button>
+            </div>
+          ))}
           <div className="field">
-            <label htmlFor="p-cid">Nummer</label>
-            <input id="p-cid" inputMode="tel" value={profile.callerIdNumber} placeholder="Standard der Organisation" onChange={(e) => set({ callerIdNumber: e.target.value })} />
+            <label htmlFor="cid-new">Neue Nummer</label>
+            <input id="cid-new" inputMode="tel" value={number} placeholder="+49 …" onChange={(e) => setNumber(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
           </div>
           <div className="field">
-            <label htmlFor="p-cidname">Name</label>
+            <label htmlFor="cid-label">Bezeichnung</label>
+            <input id="cid-label" value={label} placeholder="optional, z. B. Hotline" onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+          </div>
+          <button className="button-row" onClick={add} disabled={!number.trim()}>
+            Nummer hinzufügen
+          </button>
+          <div className="field">
+            <label htmlFor="p-cidname">Anrufername</label>
             <input id="p-cidname" value={profile.callerIdName} placeholder="Standard der Organisation" onChange={(e) => set({ callerIdName: e.target.value })} />
           </div>
         </Collapsible>
       </div>
       <div className="group-footer">
-        Wird als <code>callerId</code>/<code>callerIdName</code> beim Anruf übergeben. Ob die Nummer beim Empfänger erscheint, hängt vom Trunk/Carrier der Caller-Organisation ab.
+        Auswahl auf dem Tastenfeld unten links; ohne Auswahl gilt der Standard der Organisation (zugewiesene DID bzw. Nummer des Trunks). Die Nummer wird als <code>callerId</code>{' '}
+        übergeben. Ob sie beim Empfänger erscheint, entscheidet der Trunk bzw. Carrier – zuverlässig sind meist nur Nummern der eigenen Organisation.
       </div>
     </>
   );

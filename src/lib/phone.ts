@@ -20,6 +20,8 @@ export interface ActiveCall {
   localId: string;
   number: string;
   name?: string;
+  /** Display label of the caller ID override; undefined = org default. */
+  fromLabel?: string;
   conversationId?: string;
   userParticipantId?: string;
   phase: CallPhase;
@@ -284,7 +286,7 @@ class CallerPhone {
 
   /* ---------------- Calls ---------------- */
 
-  async placeCall(params: { number: string; name?: string; callerId?: string; callerIdName?: string; inputDeviceId: string }) {
+  async placeCall(params: { number: string; name?: string; callerId?: string; callerIdName?: string; fromLabel?: string; inputDeviceId: string }) {
     const sdk = this.sdk;
     if (!sdk || !this.isConnected) throw new Error('Das Telefon ist nicht verbunden.');
     if (this.store.get().call && this.store.get().call!.phase !== 'ended') throw new Error('Es läuft bereits ein Anruf.');
@@ -295,6 +297,7 @@ class CallerPhone {
       localId: crypto.randomUUID(),
       number: params.number,
       name: params.name,
+      fromLabel: params.fromLabel,
       phase: 'starting',
       startedAt: Date.now(),
       muted: false,
@@ -306,7 +309,7 @@ class CallerPhone {
     try {
       await audioEngine.startMic(params.inputDeviceId || undefined);
       sdk.setDefaultAudioStream(audioEngine.outputStream);
-      log.info('app', 'Ausgehender Anruf wird gestartet', { number: params.number });
+      log.info('app', 'Ausgehender Anruf wird gestartet', { number: params.number, callerId: params.callerId ?? 'Standard der Organisation' });
       const result = await sdk.startSoftphoneSession({
         phoneNumber: params.number,
         ...(params.callerId ? { callerId: params.callerId } : {}),

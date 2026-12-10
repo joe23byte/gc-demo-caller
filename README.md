@@ -43,7 +43,7 @@ Ein eigenständiges WebRTC-Softphone im Stil der iPhone-Telefon-App, mit dem Sol
 **Einstellungen** (alles lokal gespeichert)
 
 - Mehrere Verbindungsprofile, z. B. pro Kunde oder Region.
-- Caller-Org: Profilname, Region, OAuth Client ID, optionale Org-ID-Prüfung, automatisch erzeugte kopierbare Redirect URI, Login/Logout, angemeldeter Benutzer, automatische Erkennung bzw. Auswahl des WebRTC-Telefons, optionale Caller ID.
+- Caller-Org: Profilname, Region, OAuth Client ID, optionale Org-ID-Prüfung, automatisch erzeugte kopierbare Redirect URI, Login/Logout, angemeldeter Benutzer, automatische Erkennung bzw. Auswahl des WebRTC-Telefons, optionale Liste ausgehender Nummern (Caller IDs) mit Bezeichnung und Anrufername.
 - „Technischer Test: Access Token manuell“ – für technische Tests mit einem selbst erzeugten User Access Token.
 - Optionale Agent-Org (standardmäßig deaktiviert und eingeklappt) mit eigener Region, Client ID und Anmeldung.
 - Rollenwechsel, Audio, Darstellung (Persona für den Titel „Telefon von …“, Hell/Dunkel/System, schmales Fenster), Datenschutz, Diagnose.
@@ -140,7 +140,7 @@ Die App nimmt ausgehende WebRTC-Sitzungen automatisch an. Ist derselbe Benutzer 
 - Die Site des WebRTC-Telefons braucht eine **Outbound Route** zu einem Trunk (Genesys Cloud Voice oder BYOC Cloud/Premises).
 - Der **Nummernplan** der Site muss die Zielnummer klassifizieren (z. B. National, Mobil, International), und die Outbound Route muss diese Klassifizierung abdecken.
 - Zielnummern im **E.164-Format** wählen, z. B. `+4930123456`. Die App übergibt die Nummer unverändert an `POST /api/v2/conversations/calls`. Eingaben wie `0049…`, `tel:` oder `sip:` werden normalisiert.
-- Die angezeigte Rufnummer bestimmen Site und Trunk. Optional kann im Profil eine **Caller ID** (Nummer und Name) mitgegeben werden, sofern Trunk und Carrier das zulassen.
+- Die angezeigte Rufnummer bestimmt standardmäßig der Trunk (zugewiesene DID des Benutzers, sonst die Nummer des Trunks). Unter **Einstellungen → Ausgehende Nummern** lassen sich pro Profil mehrere Nummern hinterlegen; sobald eine eingetragen ist, erscheint auf dem Tastenfeld links neben der Anruftaste die Auswahl „von …“. Die gewählte Nummer wird als `callerId` übergeben – ohne Änderung an der Org-Konfiguration. Ob sie beim Empfänger erscheint, entscheidet der Trunk bzw. Carrier; zuverlässig sind meist nur Nummern der eigenen Organisation.
 
 ### Regionen
 

@@ -9,14 +9,21 @@ export interface AgentOrgConfig {
   organizationId: string;
 }
 
+export interface CallerIdOption {
+  id: string;
+  number: string;
+  label: string;
+}
+
 export interface ConnectionProfile {
   id: string;
   name: string;
   region: string;
   clientId: string;
   organizationId: string;
-  /** Optional caller ID override passed to POST /api/v2/conversations/calls. */
-  callerIdNumber: string;
+  /** Caller ID overrides passed to POST /api/v2/conversations/calls; none selected = org default. */
+  callerIds: CallerIdOption[];
+  selectedCallerId: string;
   callerIdName: string;
   agent: AgentOrgConfig;
 }
@@ -102,7 +109,8 @@ export function createProfile(name = 'Demo-Profil'): ConnectionProfile {
     region: DEFAULT_REGION,
     clientId: '',
     organizationId: '',
-    callerIdNumber: '',
+    callerIds: [],
+    selectedCallerId: '',
     callerIdName: '',
     agent: { enabled: false, region: DEFAULT_REGION, clientId: '', organizationId: '' }
   };
@@ -123,10 +131,25 @@ export const DEFAULT_SETTINGS: AppSettings = {
   personaName: ''
 };
 
+type StoredProfile = ConnectionProfile & { callerIdNumber?: string };
+
+function migrateProfile(stored: StoredProfile): ConnectionProfile {
+  const { callerIdNumber, ...p } = stored;
+  const profile: ConnectionProfile = { ...createProfile(), ...p, agent: { ...createProfile().agent, ...p.agent } };
+  if (!Array.isArray(profile.callerIds)) profile.callerIds = [];
+  if (callerIdNumber?.trim() && profile.callerIds.length === 0) {
+    const option = { id: uid(), number: callerIdNumber.trim(), label: '' };
+    profile.callerIds = [option];
+    profile.selectedCallerId = option.id;
+  }
+  if (!profile.callerIds.some((c) => c.id === profile.selectedCallerId)) profile.selectedCallerId = '';
+  return profile;
+}
+
 export function loadProfiles(): ConnectionProfile[] {
-  const profiles = read<ConnectionProfile[]>(KEYS.profiles, []);
+  const profiles = read<StoredProfile[]>(KEYS.profiles, []);
   if (!Array.isArray(profiles) || profiles.length === 0) return [createProfile()];
-  return profiles.map((p) => ({ ...createProfile(), ...p, agent: { ...createProfile().agent, ...p.agent } }));
+  return profiles.map(migrateProfile);
 }
 
 export const saveProfiles = (profiles: ConnectionProfile[]) => write(KEYS.profiles, profiles);

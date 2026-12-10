@@ -8,6 +8,11 @@ import {
   historyStore,
   authStore,
   settingsStore,
+  profilesStore,
+  activeProfile,
+  selectedCallerId,
+  callerIdLabel,
+  chooseCallerId,
   startCall,
   normalizeNumber,
   findFavoriteByNumber,
@@ -156,7 +161,7 @@ function KeypadView({ onOpenSettings, onOpenAudio }: { onOpenSettings: () => voi
         {hint === 'station' && <button onClick={onOpenSettings}>Kein WebRTC-Telefon zugeordnet – jetzt auswählen</button>}
       </div>
       <div className="call-row">
-        <span />
+        <CallerIdPicker />
         <button className="call-button" onClick={call} disabled={!!number && !ready && hint === 'connecting'} aria-label="Anrufen">
           <PhoneIcon size={34} />
         </button>
@@ -174,6 +179,28 @@ function KeypadView({ onOpenSettings, onOpenAudio }: { onOpenSettings: () => voi
         </button>
       </div>
     </>
+  );
+}
+
+function CallerIdPicker() {
+  useStore(profilesStore);
+  useStore(settingsStore);
+  const profile = activeProfile();
+  if (profile.callerIds.length === 0) return <span />;
+  const current = selectedCallerId(profile);
+  return (
+    <label className={`caller-id-picker${current ? ' override' : ''}`} title={current ? `Ausgehende Nummer: ${current.number}` : 'Ausgehende Nummer: Standard der Organisation'}>
+      <span className="caption">von</span>
+      <span className="value">{current ? callerIdLabel(current) : 'Standard'}</span>
+      <select aria-label="Ausgehende Nummer" value={profile.selectedCallerId} onChange={(e) => chooseCallerId(e.target.value)}>
+        <option value="">Standard der Organisation</option>
+        {profile.callerIds.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.label.trim() ? `${c.label.trim()} · ${c.number}` : c.number}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

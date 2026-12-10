@@ -15,6 +15,7 @@ import {
   uid,
   type AppSettings,
   type ConnectionProfile,
+  type CallerIdOption,
   type Favorite,
   type CallHistoryEntry,
   MAX_HISTORY
@@ -296,7 +297,7 @@ export async function selectProfile(id: string) {
 
 export async function addProfile(copyFrom?: ConnectionProfile) {
   const base = createProfile(copyFrom ? `${copyFrom.name} (Kopie)` : `Profil ${profilesStore.get().length + 1}`);
-  const profile = copyFrom ? { ...copyFrom, id: base.id, name: base.name, agent: { ...copyFrom.agent } } : base;
+  const profile = copyFrom ? { ...copyFrom, id: base.id, name: base.name, callerIds: copyFrom.callerIds.map((c) => ({ ...c })), agent: { ...copyFrom.agent } } : base;
   profilesStore.set((list) => [...list, profile]);
   await selectProfile(profile.id);
   return profile;
@@ -363,18 +364,51 @@ export function normalizeNumber(input: string): string {
 
 /* ---------------- Calling ---------------- */
 
+export function selectedCallerId(profile = activeProfile()): CallerIdOption | undefined {
+  return profile.callerIds.find((c) => c.id === profile.selectedCallerId);
+}
+
+export const callerIdLabel = (option: CallerIdOption) => option.label.trim() || option.number;
+
+export function addCallerId(number: string, label: string) {
+  const normalized = normalizeNumber(number);
+  if (!/^\+\d{6,}$/.test(normalized)) {
+    showToast('Bitte die Nummer im internationalen Format eingeben, z. B. +49 69 123456.', 'error');
+    return false;
+  }
+  const profile = activeProfile();
+  if (profile.callerIds.some((c) => c.number === normalized)) {
+    showToast('Diese Nummer ist bereits eingetragen.', 'error');
+    return false;
+  }
+  updateProfile(profile.id, { callerIds: [...profile.callerIds, { id: uid(), number: normalized, label: label.trim() }] });
+  return true;
+}
+
+export function removeCallerId(id: string) {
+  const profile = activeProfile();
+  updateProfile(profile.id, {
+    callerIds: profile.callerIds.filter((c) => c.id !== id),
+    selectedCallerId: profile.selectedCallerId === id ? '' : profile.selectedCallerId
+  });
+}
+
+export const chooseCallerId = (id: string) => updateProfile(activeProfile().id, { selectedCallerId: id });
+
 export async function startCall(number: string, name?: string) {
   const normalized = normalizeNumber(number);
   if (!normalized) return;
   const profile = activeProfile();
   const settings = settingsStore.get();
   const displayName = name ?? findFavoriteByNumber(normalized)?.name;
+  const from = selectedCallerId(profile);
   setRole('customer');
   try {
     await phone.placeCall({
       number: normalized,
       name: displayName,
-      callerId: profile.callerIdNumber.trim() || undefined,
+      callerId: from?.number,
+      fromLabel: from && callerIdLabel(from),
       callerIdName: profile.callerIdName.trim() || undefined,
       inputDeviceId: settings.inputDeviceId
     });

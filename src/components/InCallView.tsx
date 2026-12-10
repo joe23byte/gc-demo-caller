@@ -61,6 +61,7 @@ export function InCallView({ call, onOpenAudio, onOpenInjection }: { call: Activ
             {call.name && call.phase !== 'connected' && !ended ? `${call.number} · ` : ''}
             {statusText(call, now)}
           </div>
+          {call.fromLabel && <div className="callee-from">von {call.fromLabel}</div>}
         </div>
       )}
 
