@@ -28,6 +28,13 @@ export const StarIcon = ({ filled, ...p }: IconProps & { filled?: boolean }) => 
   </Svg>
 );
 
+export const PersonIcon = ({ filled, ...p }: IconProps & { filled?: boolean }) => (
+  <Svg {...p} fill={filled ? 'currentColor' : 'none'}>
+    <circle cx={12} cy={8} r={4} />
+    <path d="M4.5 20.5c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6z" />
+  </Svg>
+);
+
 export const KeypadIcon = (p: IconProps) => (
   <Svg {...p} stroke="none" fill="currentColor">
     {[5, 12, 19].flatMap((x) => [4.5, 10.5, 16.5].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r={2} />))}

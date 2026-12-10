@@ -2,15 +2,16 @@ import { useEffect, useState } from 'react';
 import { PhoneTab } from './components/PhoneTab';
 import { FavoritesTab } from './components/FavoritesTab';
 import { SettingsTab } from './components/SettingsTab';
+import { ProfilesTab } from './components/ProfilesTab';
 import { InCallView } from './components/InCallView';
 import { HelpSheet } from './components/HelpSheet';
 import { AudioDevicesSheet, AudioInjectionSheet } from './components/AudioSheets';
-import { KeypadIcon, StarIcon, GearIcon, InfoIcon } from './components/Icons';
+import { KeypadIcon, StarIcon, GearIcon, InfoIcon, PersonIcon, ChevronDownIcon } from './components/Icons';
 import { useStore } from './lib/store';
 import { phone, WEBRTC_STATION_TYPE } from './lib/phone';
-import { authStore, uiStore, connectPhone, activeProfile, isCompactWindow, settingsStore } from './lib/controller';
+import { authStore, uiStore, connectPhone, activeProfile, isCompactWindow, settingsStore, selectedCallerId, callerIdLabel, chooseCallerId } from './lib/controller';
 
-type Tab = 'phone' | 'favorites' | 'settings';
+type Tab = 'phone' | 'favorites' | 'profiles' | 'settings';
 type SheetName = 'help' | 'audio' | 'injection' | null;
 
 function StatusPill({ onClick }: { onClick: () => void }) {
@@ -54,33 +55,50 @@ function StatusPill({ onClick }: { onClick: () => void }) {
   );
 }
 
+/** "Telefon von …" line that doubles as the picker for the outbound caller ID. */
+function CallerIdTitle() {
+  const settings = useStore(settingsStore);
+  const current = selectedCallerId(settings);
+
+  useEffect(() => {
+    document.title = current ? `Telefon von ${callerIdLabel(current)}` : 'Genesys Demo Caller';
+  }, [current]);
+
+  if (settings.callerIds.length === 0) return null;
+  return (
+    <label className={`device-title${current ? '' : ' default'}`} title={current ? `Ausgehende Nummer: ${current.number}` : 'Ausgehende Nummer: Standard der Organisation'}>
+      <span className="text">{current ? `Telefon von ${callerIdLabel(current)}` : 'Standardnummer der Organisation'}</span>
+      <ChevronDownIcon size={12} />
+      <select aria-label="Ausgehende Nummer" value={settings.selectedCallerId} onChange={(e) => chooseCallerId(e.target.value)}>
+        <option value="">Standardnummer der Organisation</option>
+        {settings.callerIds.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.label.trim() ? `${c.label.trim()} · ${c.number}` : c.number}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function App() {
-  const [tab, setTab] = useState<Tab>(() => (activeProfile().clientId ? 'phone' : 'settings'));
+  const [tab, setTab] = useState<Tab>(() => (activeProfile().clientId ? 'phone' : 'profiles'));
   const [sheet, setSheet] = useState<SheetName>(null);
   const phoneState = useStore(phone.store);
   const ui = useStore(uiStore);
   const auth = useStore(authStore);
-  const persona = useStore(settingsStore).personaName.trim();
   const call = phoneState.call;
-
-  useEffect(() => {
-    document.title = persona ? `Telefon von ${persona}` : 'Genesys Demo Caller';
-  }, [persona]);
 
   return (
     <div className={`app-shell${isCompactWindow ? ' compact' : ''}`}>
-      <div className={`device${tab === 'settings' ? ' grouped' : ''}`}>
+      <div className={`device${tab === 'settings' || tab === 'profiles' ? ' grouped' : ''}`}>
         <header className="topbar">
-          <StatusPill onClick={() => setTab('settings')} />
+          <StatusPill onClick={() => setTab('profiles')} />
           <button className="icon-button subtle" onClick={() => setSheet('help')} aria-label="Hilfe und Einrichtung">
             <InfoIcon size={22} />
           </button>
         </header>
-        {persona && (
-          <div className="device-title" title={`Telefon von ${persona}`}>
-            Telefon von {persona}
-          </div>
-        )}
+        <CallerIdTitle />
 
         {ui.otherInstanceActive && phoneState.status === 'offline' && auth.caller && (
           <div className="notice warn" style={{ marginTop: 4 }}>
@@ -94,15 +112,16 @@ export function App() {
           <div className="notice error" style={{ marginTop: 4 }}>
             {auth.callerError}
             <div className="notice-actions">
-              <button onClick={() => setTab('settings')}>Zu den Einstellungen</button>
+              <button onClick={() => setTab('profiles')}>Zum Profil</button>
             </div>
           </div>
         )}
 
         <main className="screen" key={tab} style={tab === 'phone' ? { display: 'flex', flexDirection: 'column' } : undefined}>
-          {tab === 'phone' && <PhoneTab onOpenSettings={() => setTab('settings')} onOpenAudio={() => setSheet('audio')} />}
+          {tab === 'phone' && <PhoneTab onOpenProfiles={() => setTab('profiles')} onOpenAudio={() => setSheet('audio')} />}
           {tab === 'favorites' && <FavoritesTab onGoToKeypad={() => setTab('phone')} />}
-          {tab === 'settings' && <SettingsTab onOpenHelp={() => setSheet('help')} />}
+          {tab === 'profiles' && <ProfilesTab onOpenHelp={() => setSheet('help')} />}
+          {tab === 'settings' && <SettingsTab />}
         </main>
 
         <nav className="tabbar" aria-label="Hauptnavigation">
@@ -114,10 +133,14 @@ export function App() {
             <StarIcon size={26} filled={tab === 'favorites'} />
             Favoriten
           </button>
+          <button className={`tab${tab === 'profiles' ? ' active' : ''}`} onClick={() => setTab('profiles')} aria-current={tab === 'profiles'}>
+            <PersonIcon size={26} filled={tab === 'profiles'} />
+            Profile
+            {!auth.caller && <span className="badge" />}
+          </button>
           <button className={`tab${tab === 'settings' ? ' active' : ''}`} onClick={() => setTab('settings')} aria-current={tab === 'settings'}>
             <GearIcon size={26} />
             Einstellungen
-            {!auth.caller && <span className="badge" />}
           </button>
         </nav>
 

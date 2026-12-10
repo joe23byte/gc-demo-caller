@@ -8,11 +8,6 @@ import {
   historyStore,
   authStore,
   settingsStore,
-  profilesStore,
-  activeProfile,
-  selectedCallerId,
-  callerIdLabel,
-  chooseCallerId,
   startCall,
   normalizeNumber,
   findFavoriteByNumber,
@@ -34,7 +29,7 @@ function numberFontSize(len: number) {
   return 22;
 }
 
-export function PhoneTab({ onOpenSettings, onOpenAudio }: { onOpenSettings: () => void; onOpenAudio: () => void }) {
+export function PhoneTab({ onOpenProfiles, onOpenAudio }: { onOpenProfiles: () => void; onOpenAudio: () => void }) {
   const { view } = useStore(dialStore);
   return (
     <div className="phone-tab">
@@ -46,7 +41,7 @@ export function PhoneTab({ onOpenSettings, onOpenAudio }: { onOpenSettings: () =
           Verlauf
         </button>
       </div>
-      {view === 'keypad' ? <KeypadView onOpenSettings={onOpenSettings} onOpenAudio={onOpenAudio} /> : <RecentsView />}
+      {view === 'keypad' ? <KeypadView onOpenProfiles={onOpenProfiles} onOpenAudio={onOpenAudio} /> : <RecentsView />}
     </div>
   );
 }
@@ -61,7 +56,7 @@ function useCallReadiness() {
   return { ready: true, hint: null };
 }
 
-function KeypadView({ onOpenSettings, onOpenAudio }: { onOpenSettings: () => void; onOpenAudio: () => void }) {
+function KeypadView({ onOpenProfiles, onOpenAudio }: { onOpenProfiles: () => void; onOpenAudio: () => void }) {
   const { number } = useStore(dialStore);
   const favorites = useStore(favoritesStore);
   const settings = useStore(settingsStore);
@@ -82,7 +77,7 @@ function KeypadView({ onOpenSettings, onOpenAudio }: { onOpenSettings: () => voi
       return;
     }
     if (!ready) {
-      if (hint === 'login' || hint === 'station') onOpenSettings();
+      if (hint === 'login' || hint === 'station') onOpenProfiles();
       return;
     }
     void startCall(current);
@@ -155,13 +150,13 @@ function KeypadView({ onOpenSettings, onOpenAudio }: { onOpenSettings: () => voi
       </div>
       <Dialpad onKey={press} pressedKey={pressedKey} />
       <div className="call-hint">
-        {hint === 'login' && <button onClick={onOpenSettings}>Zum Telefonieren in den Einstellungen anmelden</button>}
+        {hint === 'login' && <button onClick={onOpenProfiles}>Zum Telefonieren im Profil anmelden</button>}
         {hint === 'connecting' && 'Verbinde mit Genesys Cloud …'}
-        {hint === 'offline' && <button onClick={onOpenSettings}>Telefon nicht verbunden – Details in den Einstellungen</button>}
-        {hint === 'station' && <button onClick={onOpenSettings}>Kein WebRTC-Telefon zugeordnet – jetzt auswählen</button>}
+        {hint === 'offline' && <button onClick={onOpenProfiles}>Telefon nicht verbunden – Details im Profil</button>}
+        {hint === 'station' && <button onClick={onOpenProfiles}>Kein WebRTC-Telefon zugeordnet – jetzt auswählen</button>}
       </div>
       <div className="call-row">
-        <CallerIdPicker />
+        <span />
         <button className="call-button" onClick={call} disabled={!!number && !ready && hint === 'connecting'} aria-label="Anrufen">
           <PhoneIcon size={34} />
         </button>
@@ -179,28 +174,6 @@ function KeypadView({ onOpenSettings, onOpenAudio }: { onOpenSettings: () => voi
         </button>
       </div>
     </>
-  );
-}
-
-function CallerIdPicker() {
-  useStore(profilesStore);
-  useStore(settingsStore);
-  const profile = activeProfile();
-  if (profile.callerIds.length === 0) return <span />;
-  const current = selectedCallerId(profile);
-  return (
-    <label className={`caller-id-picker${current ? ' override' : ''}`} title={current ? `Ausgehende Nummer: ${current.number}` : 'Ausgehende Nummer: Standard der Organisation'}>
-      <span className="caption">von</span>
-      <span className="value">{current ? callerIdLabel(current) : 'Standard'}</span>
-      <select aria-label="Ausgehende Nummer" value={profile.selectedCallerId} onChange={(e) => chooseCallerId(e.target.value)}>
-        <option value="">Standard der Organisation</option>
-        {profile.callerIds.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.label.trim() ? `${c.label.trim()} · ${c.number}` : c.number}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 

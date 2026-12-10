@@ -40,13 +40,16 @@ Ein eigenständiges WebRTC-Softphone im Stil der iPhone-Telefon-App, mit dem Sol
 - Name, Nummer, optionale Beschreibung, Emoji-Icon oder Initialen mit Farbe.
 - Hinzufügen, Bearbeiten, Löschen, Sortieren (Ziehen, Pfeiltasten oder alphabetisch), direkt aus der Liste anrufen.
 
-**Einstellungen** (alles lokal gespeichert)
+**Profile** (Organisationen und Anmeldungen, lokal gespeichert)
 
 - Mehrere Verbindungsprofile, z. B. pro Kunde oder Region.
-- Caller-Org: Profilname, Region, OAuth Client ID, optionale Org-ID-Prüfung, automatisch erzeugte kopierbare Redirect URI, Login/Logout, angemeldeter Benutzer, automatische Erkennung bzw. Auswahl des WebRTC-Telefons, optionale Liste ausgehender Nummern (Caller IDs) mit Bezeichnung und Anrufername.
+- Caller-Org: Profilname, Region, OAuth Client ID, optionale Org-ID-Prüfung, automatisch erzeugte kopierbare Redirect URI, Login/Logout, angemeldeter Benutzer, automatische Erkennung bzw. Auswahl des WebRTC-Telefons.
 - „Technischer Test: Access Token manuell“ – für technische Tests mit einem selbst erzeugten User Access Token.
-- Optionale Agent-Org (standardmäßig deaktiviert und eingeklappt) mit eigener Region, Client ID und Anmeldung.
-- Agent-Mikrofon & Rollenwechsel (Agent-Org, automatischer Rollenwechsel), ausgehende Nummern, Audio, Darstellung (Persona für den Titel „Telefon von …“, Hell/Dunkel/System, schmales Fenster), Datenschutz, Diagnose.
+- Agent-Org mit Schalter „Agent-Mikrofon steuern“, eigener Region, Client ID, Anmeldung und Kopplungsstatus.
+
+**Einstellungen** (global für alle Profile)
+
+- Rollenwechsel (automatisch per Fensterfokus), ausgehende Nummern mit angezeigtem Namen, Audio, Darstellung (Hell/Dunkel/System, schmales Fenster), Datenschutz, Diagnose.
 
 **Weiteres**
 
@@ -63,7 +66,7 @@ Voraussetzung: Die App ist bereits auf Vercel bereitgestellt (siehe [Deployment]
 1. App öffnen, oben rechts auf das **Info-Symbol** tippen. Dort stehen die **Redirect URI** und die **Scopes** zum Kopieren bereit.
 2. In der Caller-Org einen **OAuth-Client** anlegen ([Anleitung](#1-oauth-client-anlegen)).
 3. Für den Caller-Benutzer ein **WebRTC-Telefon** anlegen ([Anleitung](#3-webrtc-telefon-anlegen)).
-4. In der App unter **Einstellungen → Caller-Organisation** Region und Client ID eintragen und **Anmelden**.
+4. In der App unter **Profile → Caller-Organisation** Region und Client ID eintragen und **Anmelden**.
 5. Unter **WebRTC-Telefon** prüfen, dass das Telefon zugeordnet ist (sonst „Verwenden“ tippen).
 6. Im Tab **Telefon** eine Nummer im E.164-Format eingeben (z. B. `+4930123456`) und auf den grünen Hörer tippen.
 
@@ -140,7 +143,7 @@ Die App nimmt ausgehende WebRTC-Sitzungen automatisch an. Ist derselbe Benutzer 
 - Die Site des WebRTC-Telefons braucht eine **Outbound Route** zu einem Trunk (Genesys Cloud Voice oder BYOC Cloud/Premises).
 - Der **Nummernplan** der Site muss die Zielnummer klassifizieren (z. B. National, Mobil, International), und die Outbound Route muss diese Klassifizierung abdecken.
 - Zielnummern im **E.164-Format** wählen, z. B. `+4930123456`. Die App übergibt die Nummer unverändert an `POST /api/v2/conversations/calls`. Eingaben wie `0049…`, `tel:` oder `sip:` werden normalisiert.
-- Die angezeigte Rufnummer bestimmt standardmäßig der Trunk (zugewiesene DID des Benutzers, sonst die Nummer des Trunks). Unter **Einstellungen → Ausgehende Nummern** lassen sich pro Profil mehrere Nummern hinterlegen; sobald eine eingetragen ist, erscheint auf dem Tastenfeld links neben der Anruftaste die Auswahl „von …“. Die gewählte Nummer wird als `callerId` übergeben – ohne Änderung an der Org-Konfiguration. Ob sie beim Empfänger erscheint, entscheidet der Trunk bzw. Carrier; zuverlässig sind meist nur Nummern der eigenen Organisation.
+- Die angezeigte Rufnummer bestimmt standardmäßig der Trunk (zugewiesene DID des Benutzers, sonst die Nummer des Trunks). Unter **Einstellungen → Ausgehende Nummern** lassen sich für alle Profile Nummern mit angezeigtem Namen hinterlegen (z. B. „Toni Bauer“); sobald eine eingetragen ist, wird die Zeile oben zur Auswahl „Telefon von …“. Nummer und Name werden als `callerId`/`callerIdName` übergeben – ohne Änderung an der Org-Konfiguration. Ob sie beim Empfänger erscheint, entscheidet der Trunk bzw. Carrier; zuverlässig sind meist nur Nummern der eigenen Organisation.
 
 ### Regionen
 
@@ -157,7 +160,7 @@ Damit eine Person beide Rollen spielen kann – Kunde in dieser App, Agent im Ag
    ```
    conversations organization:readonly user-basic-info
    ```
-3. In der App unter **Einstellungen → Agent-Mikrofon & Rollenwechsel** „Agent-Mikrofon steuern“ einschalten, Region und Client ID eintragen und mit **demselben Agenten** anmelden, der den Demo-Anruf annimmt.
+3. In der App unter **Profile → Agent-Organisation** „Agent-Mikrofon steuern“ einschalten, Region und Client ID eintragen und mit **demselben Agenten** anmelden, der den Demo-Anruf annimmt.
 
 Die App erkennt die aktive Sprachinteraktion des Agenten über `GET /api/v2/conversations/calls` (alle 3 Sekunden) und setzt `muted` per `PATCH /api/v2/conversations/calls/{conversationId}/participants/{participantId}`. Laut API-Spezifikation benötigt der Agent dafür eine der Berechtigungen `conversation:communication:disconnect`, `conversation:participant:wrapup` oder `conversation:call:record` – in Standard-Agentenrollen enthalten.
 
@@ -173,7 +176,7 @@ Das Agent-Mikrofon wird nur während eines Demo-Anrufs aus dieser App gesteuert 
 | Agent Mode | stumm | stumm | an |
 
 - **Manuell:** im Gespräch über den Schalter „Kunde / Agent“.
-- **Automatisch** (Einstellungen → Agent-Mikrofon & Rollenwechsel oder „Auto-Rolle“ im Gespräch): Erhält das App-Fenster den Fokus, wechselt die App in den Customer Mode; ist ein anderes Fenster aktiv, in den Agent Mode. Am besten die App als schmales Fenster neben dem Agent Desktop öffnen.
+- **Automatisch** (Einstellungen → Rollenwechsel oder „Auto-Rolle“ im Gespräch): Erhält das App-Fenster den Fokus, wechselt die App in den Customer Mode; ist ein anderes Fenster aktiv, in den Agent Mode. Am besten die App als schmales Fenster neben dem Agent Desktop öffnen.
 
 **Browsergrenze:** Eine Web-App kann die Audioausgabe anderer Tabs oder Programme nicht steuern. Den Agent Desktop hört man also weiterhin – umgeschaltet werden nur die Mikrofone und die Ausgabe dieser App.
 
@@ -270,7 +273,7 @@ Für lokale Anmeldungen `http://localhost:5173/oauth/callback` (bzw. `:4173` fü
 src/
 ├─ main.tsx              Einstieg, OAuth-Callback zuerst, dann App
 ├─ App.tsx               Rahmen, Tab-Leiste, Gesprächsansicht, Sheets
-├─ components/           Telefon, Favoriten, Einstellungen, Gespräch, Audio, Hilfe, Diagnose
+├─ components/           Telefon, Favoriten, Profile, Einstellungen, Gespräch, Audio, Hilfe, Diagnose
 ├─ lib/
 │  ├─ auth.ts            PKCE-Login (Pop-up/Weiterleitung), Callback-Verarbeitung
 │  ├─ phone.ts           WebRTC-SDK-Anbindung, Anrufablauf, DTMF, Geräte

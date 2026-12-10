@@ -21,10 +21,6 @@ export interface ConnectionProfile {
   region: string;
   clientId: string;
   organizationId: string;
-  /** Caller ID overrides passed to POST /api/v2/conversations/calls; none selected = org default. */
-  callerIds: CallerIdOption[];
-  selectedCallerId: string;
-  callerIdName: string;
   agent: AgentOrgConfig;
 }
 
@@ -43,8 +39,9 @@ export interface AppSettings {
   injectionMixMic: boolean;
   injectionMonitor: boolean;
   dtmfTones: boolean;
-  /** Shown as "Telefon von …" at the top; purely cosmetic for the demo. */
-  personaName: string;
+  /** Caller ID overrides passed to POST /api/v2/conversations/calls; none selected = org default. */
+  callerIds: CallerIdOption[];
+  selectedCallerId: string;
 }
 
 export interface Favorite {
@@ -109,9 +106,6 @@ export function createProfile(name = 'Demo-Profil'): ConnectionProfile {
     region: DEFAULT_REGION,
     clientId: '',
     organizationId: '',
-    callerIds: [],
-    selectedCallerId: '',
-    callerIdName: '',
     agent: { enabled: false, region: DEFAULT_REGION, clientId: '', organizationId: '' }
   };
 }
@@ -128,34 +122,50 @@ export const DEFAULT_SETTINGS: AppSettings = {
   injectionMixMic: true,
   injectionMonitor: true,
   dtmfTones: true,
-  personaName: ''
+  callerIds: [],
+  selectedCallerId: ''
 };
 
-type StoredProfile = ConnectionProfile & { callerIdNumber?: string };
-
-function migrateProfile(stored: StoredProfile): ConnectionProfile {
-  const { callerIdNumber, ...p } = stored;
-  const profile: ConnectionProfile = { ...createProfile(), ...p, agent: { ...createProfile().agent, ...p.agent } };
-  if (!Array.isArray(profile.callerIds)) profile.callerIds = [];
-  if (callerIdNumber?.trim() && profile.callerIds.length === 0) {
-    const option = { id: uid(), number: callerIdNumber.trim(), label: '' };
-    profile.callerIds = [option];
-    profile.selectedCallerId = option.id;
-  }
-  if (!profile.callerIds.some((c) => c.id === profile.selectedCallerId)) profile.selectedCallerId = '';
-  return profile;
-}
+/** Fields that older versions stored per profile. */
+type LegacyProfileFields = { callerIdNumber?: string; callerIdName?: string; callerIds?: CallerIdOption[]; selectedCallerId?: string };
 
 export function loadProfiles(): ConnectionProfile[] {
-  const profiles = read<StoredProfile[]>(KEYS.profiles, []);
+  const profiles = read<(ConnectionProfile & LegacyProfileFields)[]>(KEYS.profiles, []);
   if (!Array.isArray(profiles) || profiles.length === 0) return [createProfile()];
-  return profiles.map(migrateProfile);
+  return profiles.map(({ callerIdNumber: _n, callerIdName: _m, callerIds: _c, selectedCallerId: _s, ...p }) => ({
+    ...createProfile(),
+    ...p,
+    agent: { ...createProfile().agent, ...p.agent }
+  }));
 }
 
 export const saveProfiles = (profiles: ConnectionProfile[]) => write(KEYS.profiles, profiles);
 
+/** Collects caller IDs that older versions kept per profile into the global list. */
+function migrateCallerIds(activeProfileId: string): Pick<AppSettings, 'callerIds' | 'selectedCallerId'> {
+  const profiles = read<(Partial<ConnectionProfile> & LegacyProfileFields)[]>(KEYS.profiles, []);
+  const callerIds: CallerIdOption[] = [];
+  let selectedNumber = '';
+  for (const p of Array.isArray(profiles) ? profiles : []) {
+    const legacy = p.callerIdNumber?.trim() ? [{ id: '', number: p.callerIdNumber.trim(), label: p.callerIdName?.trim() ?? '' }] : [];
+    for (const o of [...(Array.isArray(p.callerIds) ? p.callerIds : []), ...legacy]) {
+      const existing = callerIds.find((c) => c.number === o.number);
+      if (!existing) callerIds.push({ id: uid(), number: o.number, label: o.label ?? '' });
+      else if (!existing.label.trim() && o.label?.trim()) existing.label = o.label;
+    }
+    if (p.id === activeProfileId) {
+      selectedNumber = p.callerIds?.find((c) => c.id === p.selectedCallerId)?.number ?? p.callerIdNumber?.trim() ?? '';
+    }
+  }
+  return { callerIds, selectedCallerId: callerIds.find((c) => c.number === selectedNumber)?.id ?? '' };
+}
+
 export function loadSettings(): AppSettings {
-  return { ...DEFAULT_SETTINGS, ...read<Partial<AppSettings>>(KEYS.settings, {}) };
+  const { personaName: _p, ...stored } = read<Partial<AppSettings> & { personaName?: string }>(KEYS.settings, {});
+  const settings: AppSettings = { ...DEFAULT_SETTINGS, ...stored };
+  if (!Array.isArray(stored.callerIds)) Object.assign(settings, migrateCallerIds(settings.activeProfileId));
+  if (!settings.callerIds.some((c) => c.id === settings.selectedCallerId)) settings.selectedCallerId = '';
+  return settings;
 }
 
 export const saveSettings = (settings: AppSettings) => write(KEYS.settings, settings);

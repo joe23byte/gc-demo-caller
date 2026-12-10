@@ -1,6 +1,24 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { CopyIcon, CheckIcon } from './Icons';
+import { CopyIcon, CheckIcon, ChevronRightIcon } from './Icons';
 import { showToast } from '../lib/controller';
+
+export function Collapsible({ title, children, defaultOpen = false, trailing }: { title: ReactNode; children: ReactNode; defaultOpen?: boolean; trailing?: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', background: 'var(--surface)' }}>
+        <button className={`disclosure${open ? ' open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open}>
+          <span style={{ flex: 1 }}>{title}</span>
+          <ChevronRightIcon size={16} className="chev" />
+        </button>
+        {trailing && <div style={{ paddingRight: 16 }}>{trailing}</div>}
+      </div>
+      <div className={`collapse${open ? ' open' : ''}`}>
+        <div>{children}</div>
+      </div>
+    </>
+  );
+}
 
 export function Sheet({
   title,

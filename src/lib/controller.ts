@@ -30,6 +30,8 @@ import { log, errorText, describeError } from './logger';
 /* ---------------- Persisted stores ---------------- */
 
 export const settingsStore = new Store<AppSettings>(loadSettings());
+// Persist migrated settings before the profiles (which drop their legacy caller ID fields) are saved.
+saveSettings(settingsStore.get());
 export const profilesStore = new Store<ConnectionProfile[]>(loadProfiles());
 export const favoritesStore = new Store<Favorite[]>(loadFavorites());
 export const historyStore = new Store<CallHistoryEntry[]>(loadHistory());
@@ -297,7 +299,7 @@ export async function selectProfile(id: string) {
 
 export async function addProfile(copyFrom?: ConnectionProfile) {
   const base = createProfile(copyFrom ? `${copyFrom.name} (Kopie)` : `Profil ${profilesStore.get().length + 1}`);
-  const profile = copyFrom ? { ...copyFrom, id: base.id, name: base.name, callerIds: copyFrom.callerIds.map((c) => ({ ...c })), agent: { ...copyFrom.agent } } : base;
+  const profile = copyFrom ? { ...copyFrom, id: base.id, name: base.name, agent: { ...copyFrom.agent } } : base;
   profilesStore.set((list) => [...list, profile]);
   await selectProfile(profile.id);
   return profile;
@@ -364,8 +366,8 @@ export function normalizeNumber(input: string): string {
 
 /* ---------------- Calling ---------------- */
 
-export function selectedCallerId(profile = activeProfile()): CallerIdOption | undefined {
-  return profile.callerIds.find((c) => c.id === profile.selectedCallerId);
+export function selectedCallerId(settings = settingsStore.get()): CallerIdOption | undefined {
+  return settings.callerIds.find((c) => c.id === settings.selectedCallerId);
 }
 
 export const callerIdLabel = (option: CallerIdOption) => option.label.trim() || option.number;
@@ -376,32 +378,30 @@ export function addCallerId(number: string, label: string) {
     showToast('Bitte die Nummer im internationalen Format eingeben, z. B. +49 69 123456.', 'error');
     return false;
   }
-  const profile = activeProfile();
-  if (profile.callerIds.some((c) => c.number === normalized)) {
+  const { callerIds } = settingsStore.get();
+  if (callerIds.some((c) => c.number === normalized)) {
     showToast('Diese Nummer ist bereits eingetragen.', 'error');
     return false;
   }
-  updateProfile(profile.id, { callerIds: [...profile.callerIds, { id: uid(), number: normalized, label: label.trim() }] });
+  settingsStore.set({ callerIds: [...callerIds, { id: uid(), number: normalized, label: label.trim() }] });
   return true;
 }
 
+export const updateCallerIdLabel = (id: string, label: string) =>
+  settingsStore.set((s) => ({ ...s, callerIds: s.callerIds.map((c) => (c.id === id ? { ...c, label } : c)) }));
+
 export function removeCallerId(id: string) {
-  const profile = activeProfile();
-  updateProfile(profile.id, {
-    callerIds: profile.callerIds.filter((c) => c.id !== id),
-    selectedCallerId: profile.selectedCallerId === id ? '' : profile.selectedCallerId
-  });
+  settingsStore.set((s) => ({ ...s, callerIds: s.callerIds.filter((c) => c.id !== id), selectedCallerId: s.selectedCallerId === id ? '' : s.selectedCallerId }));
 }
 
-export const chooseCallerId = (id: string) => updateProfile(activeProfile().id, { selectedCallerId: id });
+export const chooseCallerId = (id: string) => settingsStore.set({ selectedCallerId: id });
 
 export async function startCall(number: string, name?: string) {
   const normalized = normalizeNumber(number);
   if (!normalized) return;
-  const profile = activeProfile();
   const settings = settingsStore.get();
   const displayName = name ?? findFavoriteByNumber(normalized)?.name;
-  const from = selectedCallerId(profile);
+  const from = selectedCallerId(settings);
   setRole('customer');
   try {
     await phone.placeCall({
@@ -409,7 +409,7 @@ export async function startCall(number: string, name?: string) {
       name: displayName,
       callerId: from?.number,
       fromLabel: from && callerIdLabel(from),
-      callerIdName: profile.callerIdName.trim() || undefined,
+      callerIdName: from?.label.trim() || undefined,
       inputDeviceId: settings.inputDeviceId
     });
   } catch (error) {

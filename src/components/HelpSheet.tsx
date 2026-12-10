@@ -55,7 +55,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
           <ol>
             <li>In der Caller-Org ein WebRTC-Telefon für den Caller-Benutzer anlegen.</li>
             <li>OAuth-Client vom Typ „Code Authorization“ mit unten stehender Redirect URI und Scopes anlegen.</li>
-            <li>In der App unter Einstellungen Region und Client ID eintragen, anmelden.</li>
+            <li>In der App unter Profile Region und Client ID eintragen, anmelden.</li>
             <li>Prüfen, dass unter „WebRTC-Telefon“ das Telefon zugeordnet ist.</li>
             <li>Zielrufnummer wählen (E.164, z. B. +4930…) und anrufen.</li>
           </ol>
@@ -173,8 +173,8 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
               Zielnummern im <b>E.164-Format</b> wählen, z. B. <code>+4930123456</code>. Die App übergibt die Nummer unverändert an <code>POST /api/v2/conversations/calls</code>.
             </li>
             <li>
-              Die angezeigte Rufnummer (Caller ID) bestimmt standardmäßig der Trunk. Unter <b>Einstellungen → Ausgehende Nummern</b> können mehrere Nummern hinterlegt und auf dem Tastenfeld links neben der Anruftaste
-              („von …“) gewählt werden. Ob sie beim Empfänger erscheint, entscheiden Trunk und Carrier.
+              Die angezeigte Rufnummer (Caller ID) bestimmt standardmäßig der Trunk. Unter <b>Einstellungen → Ausgehende Nummern</b> können für alle Profile Nummern mit Namen hinterlegt und oben
+              über „Telefon von …“ gewählt werden. Ob sie beim Empfänger erscheinen, entscheiden Trunk und Carrier.
             </li>
           </ul>
         </div>
@@ -193,7 +193,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
           <CopyLine value={AGENT_SCOPES.join(' ')} label="Scopes kopiert" />
           <ol start={3}>
             <li>
-              Unter <b>Einstellungen → Agent-Mikrofon & Rollenwechsel</b> „Agent-Mikrofon steuern“ einschalten, Region und Client ID eintragen und als <b>derselbe Agent</b> anmelden, der den
+              Unter <b>Profile → Agent-Organisation</b> „Agent-Mikrofon steuern“ einschalten, Region und Client ID eintragen und als <b>derselbe Agent</b> anmelden, der den
               Demo-Anruf annimmt.
             </li>
           </ol>
@@ -243,7 +243,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
               </tr>
               <tr>
                 <td>Manueller Access Token</td>
-                <td>Nur für technische Tests (Einstellungen → „Technischer Test“). Wird nur im Arbeitsspeicher gehalten und beim Abmelden nicht widerrufen.</td>
+                <td>Nur für technische Tests (Profile → „Technischer Test“). Wird nur im Arbeitsspeicher gehalten und beim Abmelden nicht widerrufen.</td>
               </tr>
               <tr>
                 <td>Token Implicit Grant</td>
@@ -338,12 +338,12 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
               </tr>
               <tr>
                 <td>Agent-Mikrofon reagiert nicht</td>
-                <td>Mit dem Agenten anmelden, der das Gespräch führt; Scope „conversations“ und Berechtigungen prüfen. Status unter Einstellungen → Agent-Mikrofon & Rollenwechsel.</td>
+                <td>Mit dem Agenten anmelden, der das Gespräch führt; Scope „conversations“ und Berechtigungen prüfen. Status unter Profile → Agent-Organisation.</td>
               </tr>
               <tr>
                 <td>Ich höre mich doppelt</td>
                 <td>
-                  Zwei Wege bei gemeinsamem Headset: (1) Das offene Agent-Mikrofon nimmt die Kundenstimme mit auf – Agent-Mikrofon in den Einstellungen koppeln. (2) Der Agent Desktop spielt die
+                  Zwei Wege bei gemeinsamem Headset: (1) Das offene Agent-Mikrofon nimmt die Kundenstimme mit auf – Agent-Mikrofon im Profil koppeln. (2) Der Agent Desktop spielt die
                   Kundenstimme ab – dessen Tab stummschalten (Rechtsklick auf den Tab → „Website stummschalten“).
                 </td>
               </tr>
