@@ -322,8 +322,6 @@ function ProfileFields({ profile }: { profile: ConnectionProfile }) {
       {auth.caller?.orgMismatch && <div className="notice warn">Die angemeldete Organisation ({auth.caller.organization?.name}) entspricht nicht der eingetragenen Organization ID.</div>}
 
       <StationSection />
-
-      <CallerIdSection profile={profile} />
     </>
   );
 }
@@ -340,8 +338,12 @@ function CallerIdSection({ profile }: { profile: ConnectionProfile }) {
   };
   return (
     <>
+      <div className="group-header">Ausgehende Nummern (optional)</div>
       <div className="group">
-        <Collapsible title="Ausgehende Nummern (optional)" defaultOpen={profile.callerIds.length > 0}>
+        <Collapsible
+          title={profile.callerIds.length === 0 ? 'Standard der Organisation' : `${profile.callerIds.length} ${profile.callerIds.length === 1 ? 'Nummer' : 'Nummern'} hinterlegt`}
+          defaultOpen={profile.callerIds.length > 0}
+        >
           {profile.callerIds.map((c) => (
             <div className="field" key={c.id}>
               <span className="field-label mono">{c.number}</span>
@@ -383,91 +385,104 @@ function CallerIdSection({ profile }: { profile: ConnectionProfile }) {
 
 function AgentSection({ profile }: { profile: ConnectionProfile }) {
   const auth = useStore(authStore);
+  const settings = useStore(settingsStore);
   const agent = useStore(agentLink.store);
   const locked = !!auth.agent;
   const set = (patch: Partial<ConnectionProfile['agent']>) => updateProfile(profile.id, { agent: { ...profile.agent, ...patch } });
 
+  const status = !profile.agent.enabled
+    ? null
+    : !auth.agent
+      ? { text: 'Nicht angemeldet', color: 'var(--orange)' }
+      : agent.call
+        ? { text: `Gekoppelt · Mikrofon ${agent.call.muted ? 'stumm' : 'aktiv'}`, color: 'var(--green)' }
+        : { text: 'Bereit · wartet auf Interaktion', color: 'var(--green)' };
+
   return (
     <>
-      <div className="group-header">Agent-Organisation (optional)</div>
+      <div className="group-header">Agent-Mikrofon & Rollenwechsel</div>
       <div className="group">
-        <Collapsible
-          title={profile.agent.enabled ? 'Agent-Mikrofon steuern' : 'Deaktiviert'}
-          trailing={
-            <Switch
-              on={profile.agent.enabled}
-              label="Agent-Organisation aktivieren"
-              onChange={(v) => {
-                if (!v && auth.agent) void logout('agent');
-                set({ enabled: v });
-              }}
-            />
-          }
-        >
-          {profile.agent.enabled ? (
-            <>
-              <div className="field">
-                <label htmlFor="a-region">Region</label>
-                <select id="a-region" value={profile.agent.region} disabled={locked} onChange={(e) => set({ region: e.target.value })}>
-                  {REGIONS.map((r) => (
-                    <option key={r.host} value={r.host}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="a-client">Client ID</label>
-                <input id="a-client" className="mono" value={profile.agent.clientId} disabled={locked} autoComplete="off" spellCheck={false} placeholder="OAuth Client ID" onChange={(e) => set({ clientId: e.target.value.trim() })} />
-              </div>
-              <div className="field">
-                <label htmlFor="a-org">Org-ID</label>
-                <input id="a-org" className="mono" value={profile.agent.organizationId} autoComplete="off" spellCheck={false} placeholder="optional" onChange={(e) => set({ organizationId: e.target.value.trim() })} />
-              </div>
-              <LoginBlock role="agent" cfg={profile.agent} />
-              {auth.agent && (
-                <>
-                  <div className="field">
-                    <span className="field-label">Interaktion</span>
-                    <span className="value">
-                      {agent.call ? `Aktiv${agent.call.remote ? ` · ${agent.call.remote}` : ''}` : agent.polling ? 'Keine aktive Sprachinteraktion' : 'Überwachung gestoppt'}
-                    </span>
-                  </div>
-                  {agent.call && (
-                    <div className="field">
-                      <span className="field-label">Mikrofon</span>
-                      <span className="value" style={{ color: agent.call.muted ? 'var(--orange)' : 'var(--green)' }}>
-                        {agent.call.muted ? 'Stumm' : 'Aktiv'}
-                      </span>
-                    </div>
-                  )}
-                  {agent.lastError && (
-                    <div className="row" style={{ fontSize: 14, color: 'var(--red)', display: 'block' }}>
-                      {agent.lastError}
-                    </div>
-                  )}
-                  {agent.call && (
-                    <button className="button-row" onClick={() => void agentLink.setMicMuted(!agent.call!.muted)}>
-                      Agent-Mikrofon {agent.call.muted ? 'aktivieren' : 'stummschalten'} (Test)
-                    </button>
-                  )}
-                  {!agent.polling && (
-                    <button className="button-row" onClick={() => auth.agent && agentLink.start(auth.agent.apis, auth.agent.user.id)}>
-                      Überwachung neu starten
-                    </button>
-                  )}
-                </>
-              )}
-            </>
-          ) : (
-            <div className="row" style={{ fontSize: 14, color: 'var(--label-2)', display: 'block', lineHeight: 1.4 }}>
-              Optional: Melde dich zusätzlich als Agent in der Kunden-Organisation an. Dann wird das Agent-Mikrofon beim Rollenwechsel über die Genesys Conversations API stummgeschaltet bzw.
-              aktiviert.
+        <div className="field">
+          <span className="field-label" style={{ flex: 1, width: 'auto' }}>
+            Agent-Mikrofon steuern
+            {status && (
+              <span className="field-sub" style={{ color: status.color }}>
+                {status.text}
+              </span>
+            )}
+          </span>
+          <Switch
+            on={profile.agent.enabled}
+            label="Agent-Mikrofon steuern"
+            onChange={(v) => {
+              if (!v && auth.agent) void logout('agent');
+              set({ enabled: v });
+            }}
+          />
+        </div>
+        {profile.agent.enabled && (
+          <>
+            <div className="field">
+              <label htmlFor="a-region">Region</label>
+              <select id="a-region" value={profile.agent.region} disabled={locked} onChange={(e) => set({ region: e.target.value })}>
+                {REGIONS.map((r) => (
+                  <option key={r.host} value={r.host}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
             </div>
-          )}
-        </Collapsible>
+            <div className="field">
+              <label htmlFor="a-client">Client ID</label>
+              <input id="a-client" className="mono" value={profile.agent.clientId} disabled={locked} autoComplete="off" spellCheck={false} placeholder="OAuth Client ID" onChange={(e) => set({ clientId: e.target.value.trim() })} />
+            </div>
+            <div className="field">
+              <label htmlFor="a-org">Org-ID</label>
+              <input id="a-org" className="mono" value={profile.agent.organizationId} autoComplete="off" spellCheck={false} placeholder="optional" onChange={(e) => set({ organizationId: e.target.value.trim() })} />
+            </div>
+            <LoginBlock role="agent" cfg={profile.agent} />
+            {auth.agent && (
+              <>
+                <div className="field">
+                  <span className="field-label">Interaktion</span>
+                  <span className="value">
+                    {agent.call ? `Aktiv${agent.call.remote ? ` · ${agent.call.remote}` : ''}` : agent.polling ? 'Keine aktive Sprachinteraktion' : 'Überwachung gestoppt'}
+                  </span>
+                </div>
+                {agent.lastError && (
+                  <div className="row" style={{ fontSize: 14, color: 'var(--red)', display: 'block' }}>
+                    {agent.lastError}
+                  </div>
+                )}
+                {agent.call && (
+                  <button className="button-row" onClick={() => void agentLink.setMicMuted(!agent.call!.muted)}>
+                    Agent-Mikrofon {agent.call.muted ? 'aktivieren' : 'stummschalten'} (Test)
+                  </button>
+                )}
+                {!agent.polling && (
+                  <button className="button-row" onClick={() => auth.agent && agentLink.start(auth.agent.apis, auth.agent.user.id)}>
+                    Überwachung neu starten
+                  </button>
+                )}
+              </>
+            )}
+          </>
+        )}
+        <div className="field">
+          <span className="field-label" style={{ flex: 1, width: 'auto' }}>
+            Automatisch per Fensterfokus
+          </span>
+          <Switch on={settings.autoRoleSwitch} label="Automatischer Rollenwechsel" onChange={(v) => updateSettings({ autoRoleSwitch: v })} />
+        </div>
       </div>
       {auth.agent?.orgMismatch && <div className="notice warn">Die angemeldete Agent-Organisation entspricht nicht der eingetragenen Organization ID.</div>}
+      <div className="group-footer">
+        <b>Customer Mode</b> (Fokus auf dieser App): Caller an, Agent-Mikrofon stumm. <b>Agent Mode</b> (Fokus woanders): Caller stumm, Agent-Mikrofon an – gesteuert über die
+        Conversations API, dafür hier als Agent anmelden.
+        {!profile.agent.enabled && <> Ohne Agent-Anmeldung bleibt das Agent-Mikrofon offen; mit gemeinsamem Headset hörst du dich dann doppelt.</>}
+        <br />
+        <b>Tipp gegen Echo:</b> Tab des Agent Desktops stummschalten (Rechtsklick auf den Tab → „Website stummschalten“), sonst spielt er deine eigene Kundenstimme ab.
+      </div>
     </>
   );
 }
@@ -526,20 +541,7 @@ export function SettingsTab({ onOpenHelp }: { onOpenHelp: () => void }) {
 
       <ProfileFields profile={profile} key={profile.id} />
       <AgentSection profile={profile} key={`agent-${profile.id}`} />
-
-      <div className="group-header">Rollenwechsel</div>
-      <div className="group">
-        <div className="field">
-          <span className="field-label" style={{ flex: 1, width: 'auto' }}>
-            Automatisch per Fensterfokus
-          </span>
-          <Switch on={settings.autoRoleSwitch} label="Automatischer Rollenwechsel" onChange={(v) => updateSettings({ autoRoleSwitch: v })} />
-        </div>
-      </div>
-      <div className="group-footer">
-        Fokus auf dieser App = <b>Customer Mode</b> (Caller-Mikrofon und -Ausgabe an, Agent-Mikrofon stumm). Fokus woanders = <b>Agent Mode</b> (Caller stumm, Agent-Mikrofon an). Die
-        Audioausgabe anderer Tabs (z. B. Genesys Cloud Agent Desktop) kann ein Browser aus Sicherheitsgründen nicht steuern.
-      </div>
+      <CallerIdSection profile={profile} key={`cid-${profile.id}`} />
 
       <div className="group-header">Audio</div>
       <DeviceFields />

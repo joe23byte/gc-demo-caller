@@ -46,7 +46,7 @@ Ein eigenständiges WebRTC-Softphone im Stil der iPhone-Telefon-App, mit dem Sol
 - Caller-Org: Profilname, Region, OAuth Client ID, optionale Org-ID-Prüfung, automatisch erzeugte kopierbare Redirect URI, Login/Logout, angemeldeter Benutzer, automatische Erkennung bzw. Auswahl des WebRTC-Telefons, optionale Liste ausgehender Nummern (Caller IDs) mit Bezeichnung und Anrufername.
 - „Technischer Test: Access Token manuell“ – für technische Tests mit einem selbst erzeugten User Access Token.
 - Optionale Agent-Org (standardmäßig deaktiviert und eingeklappt) mit eigener Region, Client ID und Anmeldung.
-- Rollenwechsel, Audio, Darstellung (Persona für den Titel „Telefon von …“, Hell/Dunkel/System, schmales Fenster), Datenschutz, Diagnose.
+- Agent-Mikrofon & Rollenwechsel (Agent-Org, automatischer Rollenwechsel), ausgehende Nummern, Audio, Darstellung (Persona für den Titel „Telefon von …“, Hell/Dunkel/System, schmales Fenster), Datenschutz, Diagnose.
 
 **Weiteres**
 
@@ -157,7 +157,7 @@ Damit eine Person beide Rollen spielen kann – Kunde in dieser App, Agent im Ag
    ```
    conversations organization:readonly user-basic-info
    ```
-3. In der App **Einstellungen → Agent-Organisation (optional)** aktivieren, Region und Client ID eintragen und mit **demselben Agenten** anmelden, der den Demo-Anruf annimmt.
+3. In der App unter **Einstellungen → Agent-Mikrofon & Rollenwechsel** „Agent-Mikrofon steuern“ einschalten, Region und Client ID eintragen und mit **demselben Agenten** anmelden, der den Demo-Anruf annimmt.
 
 Die App erkennt die aktive Sprachinteraktion des Agenten über `GET /api/v2/conversations/calls` (alle 3 Sekunden) und setzt `muted` per `PATCH /api/v2/conversations/calls/{conversationId}/participants/{participantId}`. Laut API-Spezifikation benötigt der Agent dafür eine der Berechtigungen `conversation:communication:disconnect`, `conversation:participant:wrapup` oder `conversation:call:record` – in Standard-Agentenrollen enthalten.
 
@@ -173,9 +173,14 @@ Das Agent-Mikrofon wird nur während eines Demo-Anrufs aus dieser App gesteuert 
 | Agent Mode | stumm | stumm | an |
 
 - **Manuell:** im Gespräch über den Schalter „Kunde / Agent“.
-- **Automatisch** (Einstellungen → Rollenwechsel oder „Auto-Rolle“ im Gespräch): Erhält das App-Fenster den Fokus, wechselt die App in den Customer Mode; ist ein anderes Fenster aktiv, in den Agent Mode. Am besten die App als schmales Fenster neben dem Agent Desktop öffnen.
+- **Automatisch** (Einstellungen → Agent-Mikrofon & Rollenwechsel oder „Auto-Rolle“ im Gespräch): Erhält das App-Fenster den Fokus, wechselt die App in den Customer Mode; ist ein anderes Fenster aktiv, in den Agent Mode. Am besten die App als schmales Fenster neben dem Agent Desktop öffnen.
 
 **Browsergrenze:** Eine Web-App kann die Audioausgabe anderer Tabs oder Programme nicht steuern. Den Agent Desktop hört man also weiterhin – umgeschaltet werden nur die Mikrofone und die Ausgabe dieser App.
+
+**Sich selbst doppelt hören** (eine Person, ein Headset für beide Rollen) hat zwei Ursachen:
+
+1. Ohne gekoppeltes Agent-Mikrofon nimmt das Agent-Mikrofon im Customer Mode die eigene Stimme mit auf; sie kommt über den Caller zurück. Abhilfe: Agent-Mikrofon koppeln (siehe oben).
+2. Der Agent Desktop spielt die Kundenstimme ab. Abhilfe: den Tab des Agent Desktops stummschalten (Rechtsklick auf den Tab → „Website stummschalten“) bzw. in der Desktop-App ein anderes Ausgabegerät wählen. Für die Demo muss der Agent nichts hören außer der eigenen Kundenstimme.
 
 ---
 

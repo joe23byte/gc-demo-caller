@@ -828,6 +828,12 @@ textarea {
   font-size: 16px;
 }
 
+.field .field-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+}
+
 .field input,
 .field select,
 .field textarea {

@@ -192,7 +192,10 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
           </ol>
           <CopyLine value={AGENT_SCOPES.join(' ')} label="Scopes kopiert" />
           <ol start={3}>
-            <li>In den Einstellungen „Agent-Organisation“ aktivieren, Region und Client ID eintragen und als <b>derselbe Agent</b> anmelden, der den Demo-Anruf annimmt.</li>
+            <li>
+              Unter <b>Einstellungen → Agent-Mikrofon & Rollenwechsel</b> „Agent-Mikrofon steuern“ einschalten, Region und Client ID eintragen und als <b>derselbe Agent</b> anmelden, der den
+              Demo-Anruf annimmt.
+            </li>
           </ol>
           <p>
             Die App erkennt die aktive Sprachinteraktion über <code>GET /api/v2/conversations/calls</code> (alle 3 s) und setzt <code>muted</code> per{' '}
@@ -335,7 +338,14 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
               </tr>
               <tr>
                 <td>Agent-Mikrofon reagiert nicht</td>
-                <td>Mit dem Agenten anmelden, der das Gespräch führt; Scope „conversations“ und Berechtigungen prüfen. Status unter Einstellungen → Agent-Organisation.</td>
+                <td>Mit dem Agenten anmelden, der das Gespräch führt; Scope „conversations“ und Berechtigungen prüfen. Status unter Einstellungen → Agent-Mikrofon & Rollenwechsel.</td>
+              </tr>
+              <tr>
+                <td>Ich höre mich doppelt</td>
+                <td>
+                  Zwei Wege bei gemeinsamem Headset: (1) Das offene Agent-Mikrofon nimmt die Kundenstimme mit auf – Agent-Mikrofon in den Einstellungen koppeln. (2) Der Agent Desktop spielt die
+                  Kundenstimme ab – dessen Tab stummschalten (Rechtsklick auf den Tab → „Website stummschalten“).
+                </td>
               </tr>
             </tbody>
           </table>

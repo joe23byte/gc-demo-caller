@@ -45,7 +45,7 @@ export function InCallView({ call, onOpenAudio, onOpenInjection }: { call: Activ
   };
 
   const agentInfo = (() => {
-    if (!auth.agent || !agent.active) return null;
+    if (!auth.agent || !agent.active) return 'Agent-Mikrofon nicht gekoppelt';
     if (!agent.call) return 'Agent: keine aktive Sprachinteraktion';
     return `Agent-Mikrofon ${agent.call.muted ? 'stumm' : 'aktiv'}`;
   })();
