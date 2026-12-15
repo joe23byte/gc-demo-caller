@@ -83,6 +83,52 @@ declare namespace GC {
   interface CallConversationListing {
     entities?: CallConversation[];
   }
+
+  interface EmailAddress {
+    email?: string;
+    name?: string;
+  }
+
+  interface CreateEmailRequest {
+    queueId?: string;
+    flowId?: string;
+    provider: string;
+    attributes?: Record<string, string>;
+    toAddress?: string;
+    toName?: string;
+    fromAddress?: string;
+    fromName?: string;
+    subject?: string;
+    direction?: 'INBOUND' | 'OUTBOUND';
+    htmlBody?: string;
+    textBody?: string;
+  }
+
+  interface EmailConversation {
+    id: string;
+  }
+
+  interface EmailMessagePreview {
+    id?: string;
+    from?: EmailAddress;
+    subject?: string;
+    textBodyPreview?: string;
+    time?: string;
+  }
+
+  interface EmailMessagePreviewListing {
+    entities?: EmailMessagePreview[];
+  }
+
+  interface EmailMessage {
+    id?: string;
+    from?: EmailAddress;
+    to?: EmailAddress[];
+    subject?: string;
+    textBody?: string;
+    htmlBody?: string;
+    time?: string;
+  }
 }
 
 declare module 'purecloud-platform-client-v2/src/purecloud-platform-client-v2/ApiClient.js' {
@@ -134,6 +180,9 @@ declare module 'purecloud-platform-client-v2/src/purecloud-platform-client-v2/ap
       body: { muted?: boolean; held?: boolean; state?: string }
     ): Promise<void>;
     postConversationParticipantDigits(conversationId: string, participantId: string, opts: { body: { digits: string } }): Promise<void>;
+    postConversationsEmails(body: GC.CreateEmailRequest): Promise<GC.EmailConversation>;
+    getConversationsEmailMessages(conversationId: string): Promise<GC.EmailMessagePreviewListing>;
+    getConversationsEmailMessage(conversationId: string, messageId: string): Promise<GC.EmailMessage>;
   }
 }
 

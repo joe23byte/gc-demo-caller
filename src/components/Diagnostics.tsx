@@ -18,6 +18,8 @@ const FILTERS: [Filter, string][] = [
   ['sdk', 'SDK'],
   ['webrtc', 'WebRTC'],
   ['agent', 'Agent'],
+  ['messaging', 'Messaging'],
+  ['email', 'E-Mail'],
   ['audio', 'Audio'],
   ['app', 'App']
 ];

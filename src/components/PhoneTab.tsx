@@ -18,7 +18,9 @@ import {
 import { phone, WEBRTC_STATION_TYPE } from '../lib/phone';
 import { audioEngine } from '../lib/audioEngine';
 
-export const dialStore = new Store<{ number: string; view: 'keypad' | 'recents' }>({ number: '', view: 'keypad' });
+export type PhoneView = 'favorites' | 'recents' | 'keypad';
+
+export const dialStore = new Store<{ number: string; view: PhoneView }>({ number: '', view: 'keypad' });
 
 const setNumber = (number: string) => dialStore.set({ number: number.slice(0, 40) });
 
@@ -29,24 +31,7 @@ function numberFontSize(len: number) {
   return 22;
 }
 
-export function PhoneTab({ onOpenProfiles, onOpenAudio }: { onOpenProfiles: () => void; onOpenAudio: () => void }) {
-  const { view } = useStore(dialStore);
-  return (
-    <div className="phone-tab">
-      <div className="segmented" role="tablist">
-        <button className={view === 'keypad' ? 'active' : ''} onClick={() => dialStore.set({ view: 'keypad' })} role="tab" aria-selected={view === 'keypad'}>
-          Tastenfeld
-        </button>
-        <button className={view === 'recents' ? 'active' : ''} onClick={() => dialStore.set({ view: 'recents' })} role="tab" aria-selected={view === 'recents'}>
-          Verlauf
-        </button>
-      </div>
-      {view === 'keypad' ? <KeypadView onOpenProfiles={onOpenProfiles} onOpenAudio={onOpenAudio} /> : <RecentsView />}
-    </div>
-  );
-}
-
-function useCallReadiness() {
+export function useCallReadiness() {
   const auth = useStore(authStore);
   const phoneState = useStore(phone.store);
   if (!auth.caller) return { ready: false, hint: 'login' as const };
@@ -56,7 +41,7 @@ function useCallReadiness() {
   return { ready: true, hint: null };
 }
 
-function KeypadView({ onOpenProfiles, onOpenAudio }: { onOpenProfiles: () => void; onOpenAudio: () => void }) {
+export function KeypadView({ onOpenProfiles, onOpenAudio }: { onOpenProfiles: () => void; onOpenAudio: () => void }) {
   const { number } = useStore(dialStore);
   const favorites = useStore(favoritesStore);
   const settings = useStore(settingsStore);
@@ -150,9 +135,9 @@ function KeypadView({ onOpenProfiles, onOpenAudio }: { onOpenProfiles: () => voi
       </div>
       <Dialpad onKey={press} pressedKey={pressedKey} />
       <div className="call-hint">
-        {hint === 'login' && <button onClick={onOpenProfiles}>Zum Telefonieren im Profil anmelden</button>}
+        {hint === 'login' && <button onClick={onOpenProfiles}>Zum Telefonieren in den Einstellungen anmelden</button>}
         {hint === 'connecting' && 'Verbinde mit Genesys Cloud …'}
-        {hint === 'offline' && <button onClick={onOpenProfiles}>Telefon nicht verbunden – Details im Profil</button>}
+        {hint === 'offline' && <button onClick={onOpenProfiles}>Telefon nicht verbunden – Details in den Einstellungen</button>}
         {hint === 'station' && <button onClick={onOpenProfiles}>Kein WebRTC-Telefon zugeordnet – jetzt auswählen</button>}
       </div>
       <div className="call-row">
@@ -177,7 +162,7 @@ function KeypadView({ onOpenProfiles, onOpenAudio }: { onOpenProfiles: () => voi
   );
 }
 
-function RecentsView() {
+export function RecentsView() {
   const history = useStore(historyStore);
   const favorites = useStore(favoritesStore);
   const { ready } = useCallReadiness();

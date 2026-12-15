@@ -15,6 +15,51 @@ export interface CallerIdOption {
   label: string;
 }
 
+export type ChannelId = 'whatsapp' | 'instagram' | 'messenger' | 'app';
+
+export const CHANNEL_IDS: ChannelId[] = ['whatsapp', 'instagram', 'messenger', 'app'];
+
+export interface MessagingChannelConfig {
+  /** Shown on the home screen. */
+  enabled: boolean;
+  /** Own Messenger deployment for this channel; empty = shared deployment of the profile. */
+  deploymentId: string;
+}
+
+/** Simulated social/app channels, all carried over the Web Messaging Guest API of the demo organization. */
+export interface MessagingConfig {
+  region: string;
+  deploymentId: string;
+  /** Sends a Presence/Join event when a chat is opened, so a bot can greet first. */
+  autoStart: boolean;
+  channels: Record<ChannelId, MessagingChannelConfig>;
+}
+
+/** Inbound emails are created as third-party email interactions in the agent organization. */
+export interface EmailConfig {
+  enabled: boolean;
+  toAddress: string;
+  toName: string;
+  routeBy: 'queue' | 'flow';
+  queueId: string;
+  flowId: string;
+  provider: string;
+}
+
+/** Branding of the simulated customer app and of the business accounts in WhatsApp, Instagram and Messenger. */
+export interface BrandConfig {
+  name: string;
+  appName: string;
+  tagline: string;
+  color: string;
+  /** Data URL of an uploaded logo; empty = glyph. */
+  logo: string;
+  /** Emoji or up to three characters shown when no logo is set. */
+  glyph: string;
+  handle: string;
+  servicePhone: string;
+}
+
 export interface ConnectionProfile {
   id: string;
   name: string;
@@ -22,9 +67,24 @@ export interface ConnectionProfile {
   clientId: string;
   organizationId: string;
   agent: AgentOrgConfig;
+  brand: BrandConfig;
+  messaging: MessagingConfig;
+  email: EmailConfig;
+}
+
+/** The simulated customer who uses the phone. */
+export interface Persona {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email: string;
+  customerId: string;
 }
 
 export type ThemePreference = 'system' | 'light' | 'dark';
+
+export const WALLPAPERS = ['aurora', 'sunset', 'ocean', 'graphite'] as const;
+export type Wallpaper = (typeof WALLPAPERS)[number];
 
 export interface AppSettings {
   activeProfileId: string;
@@ -42,6 +102,9 @@ export interface AppSettings {
   /** Caller ID overrides passed to POST /api/v2/conversations/calls; none selected = org default. */
   callerIds: CallerIdOption[];
   selectedCallerId: string;
+  persona: Persona;
+  wallpaper: Wallpaper;
+  notifications: boolean;
 }
 
 export interface Favorite {
@@ -99,6 +162,24 @@ function write(key: string, value: unknown) {
   }
 }
 
+export const DEFAULT_BRAND: BrandConfig = {
+  name: 'Meine Krankenkasse',
+  appName: 'Service',
+  tagline: 'Wir sind für Sie da',
+  color: '#0A84FF',
+  logo: '',
+  glyph: '',
+  handle: '',
+  servicePhone: ''
+};
+
+const defaultChannels = (): Record<ChannelId, MessagingChannelConfig> => ({
+  whatsapp: { enabled: true, deploymentId: '' },
+  instagram: { enabled: true, deploymentId: '' },
+  messenger: { enabled: true, deploymentId: '' },
+  app: { enabled: true, deploymentId: '' }
+});
+
 export function createProfile(name = 'Demo-Profil'): ConnectionProfile {
   return {
     id: uid(),
@@ -106,8 +187,26 @@ export function createProfile(name = 'Demo-Profil'): ConnectionProfile {
     region: DEFAULT_REGION,
     clientId: '',
     organizationId: '',
-    agent: { enabled: false, region: DEFAULT_REGION, clientId: '', organizationId: '' }
+    agent: { enabled: false, region: DEFAULT_REGION, clientId: '', organizationId: '' },
+    brand: { ...DEFAULT_BRAND },
+    messaging: { region: DEFAULT_REGION, deploymentId: '', autoStart: false, channels: defaultChannels() },
+    email: { enabled: true, toAddress: '', toName: '', routeBy: 'queue', queueId: '', flowId: '', provider: 'Demo Phone' }
   };
+}
+
+/** Fills fields that profiles of older versions do not have yet. */
+function completeProfile(p: Partial<ConnectionProfile>): ConnectionProfile {
+  const base = createProfile();
+  const channels = defaultChannels();
+  for (const id of CHANNEL_IDS) channels[id] = { ...channels[id], ...p.messaging?.channels?.[id] };
+  return {
+    ...base,
+    ...p,
+    agent: { ...base.agent, ...p.agent },
+    brand: { ...base.brand, ...p.brand },
+    messaging: { ...base.messaging, ...p.messaging, channels },
+    email: { ...base.email, ...p.email }
+  } as ConnectionProfile;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -123,7 +222,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   injectionMonitor: true,
   dtmfTones: true,
   callerIds: [],
-  selectedCallerId: ''
+  selectedCallerId: '',
+  persona: { firstName: 'Toni', lastName: 'Bauer', phone: '', email: 'toni.bauer@example.com', customerId: '' },
+  wallpaper: 'aurora',
+  notifications: true
 };
 
 /** Fields that older versions stored per profile. */
@@ -132,11 +234,7 @@ type LegacyProfileFields = { callerIdNumber?: string; callerIdName?: string; cal
 export function loadProfiles(): ConnectionProfile[] {
   const profiles = read<(ConnectionProfile & LegacyProfileFields)[]>(KEYS.profiles, []);
   if (!Array.isArray(profiles) || profiles.length === 0) return [createProfile()];
-  return profiles.map(({ callerIdNumber: _n, callerIdName: _m, callerIds: _c, selectedCallerId: _s, ...p }) => ({
-    ...createProfile(),
-    ...p,
-    agent: { ...createProfile().agent, ...p.agent }
-  }));
+  return profiles.map(({ callerIdNumber: _n, callerIdName: _m, callerIds: _c, selectedCallerId: _s, ...p }) => completeProfile(p));
 }
 
 export const saveProfiles = (profiles: ConnectionProfile[]) => write(KEYS.profiles, profiles);
@@ -162,7 +260,8 @@ function migrateCallerIds(activeProfileId: string): Pick<AppSettings, 'callerIds
 
 export function loadSettings(): AppSettings {
   const { personaName: _p, ...stored } = read<Partial<AppSettings> & { personaName?: string }>(KEYS.settings, {});
-  const settings: AppSettings = { ...DEFAULT_SETTINGS, ...stored };
+  const settings: AppSettings = { ...DEFAULT_SETTINGS, ...stored, persona: { ...DEFAULT_SETTINGS.persona, ...stored.persona } };
+  if (!WALLPAPERS.includes(settings.wallpaper)) settings.wallpaper = DEFAULT_SETTINGS.wallpaper;
   if (!Array.isArray(stored.callerIds)) Object.assign(settings, migrateCallerIds(settings.activeProfileId));
   if (!settings.callerIds.some((c) => c.id === settings.selectedCallerId)) settings.selectedCallerId = '';
   return settings;
@@ -183,6 +282,22 @@ export function loadHistory(): CallHistoryEntry[] {
 }
 
 export const saveHistory = (history: CallHistoryEntry[]) => write(KEYS.history, history.slice(0, MAX_HISTORY));
+
+/* ---------- Chats and mails of the simulated apps (local demo transcripts, no secrets) ---------- */
+
+export const chatKey = (profileId: string, channel: ChannelId) => `gdc.chat.v1.${profileId}.${channel}`;
+export const mailKey = (profileId: string) => `gdc.mail.v1.${profileId}`;
+export { read as readJson, write as writeJson };
+
+export function removeKeysWithPrefix(prefix: string) {
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith(prefix))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* ignore */
+  }
+}
 
 /* ---------- Access tokens: memory first, optionally sessionStorage (per tab, cleared on tab close) ---------- */
 

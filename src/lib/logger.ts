@@ -1,5 +1,5 @@
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
-export type LogSource = 'app' | 'oauth' | 'http' | 'sdk' | 'webrtc' | 'agent' | 'audio';
+export type LogSource = 'app' | 'oauth' | 'http' | 'sdk' | 'webrtc' | 'agent' | 'audio' | 'messaging' | 'email';
 
 export interface LogEntry {
   id: number;

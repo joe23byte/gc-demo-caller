@@ -1,8 +1,8 @@
 # Genesys Demo Caller
 
-Ein eigenständiges WebRTC-Softphone im Stil der iPhone-Telefon-App, mit dem Solution Consultants **echte ausgehende Anrufe** über eine dedizierte Genesys-Cloud-Organisation (die „Caller-Org“) führen – z. B. auf die Service-Nummer einer Demo- oder Kunden-Organisation. So lassen sich Kundengespräche End-to-End vorführen, ohne ein zweites Telefon zu benötigen.
+Ein iPhone-Simulator für Genesys-Cloud-Demos: Er zeigt die komplette Kundenperspektive. Solution Consultants führen **echte ausgehende Anrufe** über eine dedizierte Genesys-Cloud-Organisation (die „Caller-Org“), z. B. auf die Service-Nummer einer Demo- oder Kunden-Organisation. Dazu kommen **WhatsApp, Instagram und Facebook Messenger** (simuliert über Genesys Cloud Web Messaging), **E-Mail** und eine frei brandbare **Kunden-App** (z. B. AOK oder Barmer) mit Chatbot. So lassen sich Kundengespräche End-to-End vorführen, ohne ein zweites Telefon zu benötigen.
 
-- Nur ausgehende Anrufe, echte WebRTC-Telefonie über das offizielle [Genesys Cloud WebRTC SDK](https://developer.genesys.cloud/commdigital/client-apps/sdk/webrtcsdk) und das offizielle [Platform API JavaScript SDK](https://developer.genesys.cloud/devapps/sdk/docexplorer/purecloudjavascript/).
+- Telefonie: nur ausgehende Anrufe, echte WebRTC-Telefonie über das offizielle [Genesys Cloud WebRTC SDK](https://developer.genesys.cloud/commdigital/client-apps/sdk/webrtcsdk) und das offizielle [Platform API JavaScript SDK](https://developer.genesys.cloud/devapps/sdk/docexplorer/purecloudjavascript/).
 - Anmeldung per **OAuth Authorization Code mit PKCE** – kein Client Secret, kein Backend.
 - Alle Einstellungen bleiben **lokal im Browser**. Keine Datenbank, keine Telemetrie, kein Tracking.
 
@@ -14,18 +14,42 @@ Ein eigenständiges WebRTC-Softphone im Stil der iPhone-Telefon-App, mit dem Sol
 2. [Schnellstart für Solution Consultants](#schnellstart-für-solution-consultants)
 3. [Genesys Cloud einrichten (Caller-Org)](#genesys-cloud-einrichten-caller-org)
 4. [Optionale Agent-Org](#optionale-agent-org)
-5. [Customer Mode und Agent Mode](#customer-mode-und-agent-mode)
-6. [Audio Injection](#audio-injection)
-7. [Deployment: GitHub und Vercel](#deployment-github-und-vercel)
-8. [Lokale Entwicklung](#lokale-entwicklung)
-9. [Architektur](#architektur)
-10. [Sicherheit und Datenschutz](#sicherheit-und-datenschutz)
-11. [Browser-Unterstützung und Grenzen](#browser-unterstützung-und-grenzen)
-12. [Fehlerbehebung](#fehlerbehebung)
+5. [Social Media & Chat (Web Messaging)](#social-media--chat-web-messaging)
+6. [E-Mail](#e-mail)
+7. [Customer Mode und Agent Mode](#customer-mode-und-agent-mode)
+8. [Audio Injection](#audio-injection)
+9. [Deployment: GitHub und Vercel](#deployment-github-und-vercel)
+10. [Lokale Entwicklung](#lokale-entwicklung)
+11. [Architektur](#architektur)
+12. [Sicherheit und Datenschutz](#sicherheit-und-datenschutz)
+13. [Browser-Unterstützung und Grenzen](#browser-unterstützung-und-grenzen)
+14. [Fehlerbehebung](#fehlerbehebung)
 
 ---
 
 ## Funktionen
+
+**iPhone-Simulator**
+
+- Home-Bildschirm mit Status-Widget, App-Icons, Badges für ungelesene Nachrichten, Dock, Dynamic Island, Statusleiste und vier Hintergrundbildern.
+- Apps öffnen sich mit der iOS-Zoom-Animation aus dem Icon und schrumpfen beim Verlassen zurück ins Icon.
+- Zum Home-Bildschirm (es gibt keinen Home-Button):
+  - den Home-Balken unten nach oben wischen (die App folgt dem Finger bzw. der Maus) oder antippen,
+  - die Seitentaste rechts am Gehäuse,
+  - Tastenkürzel `⌘⇧H` (Windows: `Strg+Umschalt+H`).
+- Ein laufender Anruf schrumpft beim Verlassen in die Dynamic Island; ein Tipp darauf öffnet ihn wieder.
+- Neue Nachrichten und E-Mail-Antworten erscheinen als Mitteilungs-Banner; ein Tipp öffnet direkt die Unterhaltung.
+
+**Social Media & Chat** – WhatsApp, Instagram, Messenger und Kunden-App, jeweils im Look des Originals, technisch alle über Genesys Cloud Web Messaging (siehe [unten](#social-media--chat-web-messaging)).
+
+- Text, Links, Fett/Kursiv, Quick Replies, Karten/Karussells mit Buttons, Bilder und Anhänge vom Bot bzw. Agenten, Tippindikator, Lesestatus.
+- Unterhaltungen bleiben über ein Neuladen hinweg bestehen; „Neue Unterhaltung starten“ beginnt eine frische Sitzung.
+
+**Mail** – E-Mails an das Unternehmen schreiben, die als eingehende E-Mail-Interaktion in Genesys Cloud landen; Antworten des Agenten erscheinen im Posteingang (siehe [unten](#e-mail)).
+
+**Kunden-App** – Name, Icon (Logo-Upload oder Kürzel), Farbe, Slogan und Service-Nummer frei wählbar; Vorlagen für AOK, Barmer, TK und DAK. Die App bietet Chat (Bot), Anruf bei der Service-Nummer und Nachricht per E-Mail.
+
+**Einstellungs-App** – alle Einstellungen zentral: Kundenprofil (Name, Telefonnummer, E-Mail, die an Genesys Cloud übergeben werden), Genesys Cloud (Profile, Caller- und Agent-Anmeldung), Telefon, Social Media & Chat, Mail, Kunden-App, Anzeige & Hintergrund, Datenschutz, Diagnose, Hilfe.
 
 **Telefon**
 
@@ -40,20 +64,20 @@ Ein eigenständiges WebRTC-Softphone im Stil der iPhone-Telefon-App, mit dem Sol
 - Name, Nummer, optionale Beschreibung, Emoji-Icon oder Initialen mit Farbe.
 - Hinzufügen, Bearbeiten, Löschen, Sortieren (Ziehen, Pfeiltasten oder alphabetisch), direkt aus der Liste anrufen.
 
-**Profile** (Organisationen und Anmeldungen, lokal gespeichert)
+**Profile** (Einstellungen → Genesys Cloud; Organisationen, Anmeldungen und Kanal-Konfiguration, lokal gespeichert)
 
 - Mehrere Verbindungsprofile, z. B. pro Kunde oder Region.
 - Caller-Org: Profilname, Region, OAuth Client ID, optionale Org-ID-Prüfung, automatisch erzeugte kopierbare Redirect URI, Login/Logout, angemeldeter Benutzer, automatische Erkennung bzw. Auswahl des WebRTC-Telefons.
 - „Technischer Test: Access Token manuell“ – für technische Tests mit einem selbst erzeugten User Access Token.
 - Agent-Org mit Schalter „Agent-Mikrofon steuern“, eigener Region, Client ID, Anmeldung und Kopplungsstatus.
 
-**Einstellungen** (global für alle Profile)
+**Global für alle Profile**
 
-- Rollenwechsel (automatisch per Fensterfokus), ausgehende Nummern mit angezeigtem Namen, Audio, Darstellung (Hell/Dunkel/System, schmales Fenster), Datenschutz, Diagnose.
+- Rollenwechsel (automatisch per Fensterfokus), ausgehende Nummern mit angezeigtem Namen, Audio, Darstellung (Hell/Dunkel/System, Hintergrund, Banner, schmales Fenster), Datenschutz, Diagnose.
 
 **Weiteres**
 
-- Integrierte Hilfe (Info-Symbol oben rechts) mit allen Konfigurationswerten zum Kopieren.
+- Integrierte Hilfe (Info-Symbol in der Telefon-App oder Einstellungen → Hilfe & Einrichtung) mit allen Konfigurationswerten zum Kopieren.
 - Optionaler Diagnosebereich mit OAuth-, HTTP-, SDK- und WebRTC-Ereignissen – Tokens und vollständige Rufnummern werden entfernt.
 - Unterstützung aller Genesys-Cloud-Regionen inklusive **AWS European Sovereign Cloud** (`edee1.eusc-pure.cloud`).
 
@@ -63,12 +87,14 @@ Ein eigenständiges WebRTC-Softphone im Stil der iPhone-Telefon-App, mit dem Sol
 
 Voraussetzung: Die App ist bereits auf Vercel bereitgestellt (siehe [Deployment](#deployment-github-und-vercel)) und Sie haben Admin-Zugriff auf die Caller-Org.
 
-1. App öffnen, oben rechts auf das **Info-Symbol** tippen. Dort stehen die **Redirect URI** und die **Scopes** zum Kopieren bereit.
+1. App öffnen, **Einstellungen → Hilfe & Einrichtung** antippen. Dort stehen die **Redirect URI** und die **Scopes** zum Kopieren bereit.
 2. In der Caller-Org einen **OAuth-Client** anlegen ([Anleitung](#1-oauth-client-anlegen)).
 3. Für den Caller-Benutzer ein **WebRTC-Telefon** anlegen ([Anleitung](#3-webrtc-telefon-anlegen)).
-4. In der App unter **Profile → Caller-Organisation** Region und Client ID eintragen und **Anmelden**.
+4. In der App unter **Einstellungen → Genesys Cloud → Caller-Organisation** Region und Client ID eintragen und **Anmelden**.
 5. Unter **WebRTC-Telefon** prüfen, dass das Telefon zugeordnet ist (sonst „Verwenden“ tippen).
-6. Im Tab **Telefon** eine Nummer im E.164-Format eingeben (z. B. `+4930123456`) und auf den grünen Hörer tippen.
+6. In der **Telefon**-App eine Nummer im E.164-Format eingeben (z. B. `+4930123456`) und auf den grünen Hörer tippen.
+7. Für Chat-Kanäle unter **Einstellungen → Social Media & Chat** Region und Deployment-ID eintragen ([Anleitung](#social-media--chat-web-messaging)); für Mail die Agent-Org anmelden und unter **Einstellungen → Mail** eine Queue- oder Flow-ID eintragen ([Anleitung](#e-mail)).
+8. Unter **Einstellungen → Kunden-App** eine Vorlage (z. B. AOK) wählen oder eigenes Branding hinterlegen.
 
 Tipp: **Einstellungen → Darstellung → Als schmales Fenster öffnen** öffnet die App als 390 px breites Fenster, das sich gut neben dem Agent Desktop platzieren lässt.
 
@@ -147,7 +173,7 @@ Die App nimmt ausgehende WebRTC-Sitzungen automatisch an. Ist derselbe Benutzer 
 
 ### Regionen
 
-Die Region wird im Profil ausgewählt; Login- und API-Hosts werden daraus abgeleitet (`login.<region>`, `api.<region>`). Unterstützt werden alle öffentlichen Genesys-Cloud-Regionen, FedRAMP (`use2.us-gov-pure.cloud`) und die **AWS European Sovereign Cloud** (`edee1.eusc-pure.cloud`). OAuth-Client und Benutzer müssen in einer Organisation der gewählten Region liegen.
+Die Region wird unter Einstellungen → Genesys Cloud ausgewählt; Login- und API-Hosts werden daraus abgeleitet (`login.<region>`, `api.<region>`). Unterstützt werden alle öffentlichen Genesys-Cloud-Regionen, FedRAMP (`use2.us-gov-pure.cloud`) und die **AWS European Sovereign Cloud** (`edee1.eusc-pure.cloud`). OAuth-Client und Benutzer müssen in einer Organisation der gewählten Region liegen.
 
 ---
 
@@ -160,11 +186,51 @@ Damit eine Person beide Rollen spielen kann – Kunde in dieser App, Agent im Ag
    ```
    conversations organization:readonly user-basic-info
    ```
-3. In der App unter **Profile → Agent-Organisation** „Agent-Mikrofon steuern“ einschalten, Region und Client ID eintragen und mit **demselben Agenten** anmelden, der den Demo-Anruf annimmt.
+3. In der App unter **Einstellungen → Genesys Cloud → Agent-Organisation** „Agent-Anmeldung verwenden“ einschalten, Region und Client ID eintragen und mit **demselben Agenten** anmelden, der den Demo-Anruf annimmt.
 
 Die App erkennt die aktive Sprachinteraktion des Agenten über `GET /api/v2/conversations/calls` (alle 3 Sekunden) und setzt `muted` per `PATCH /api/v2/conversations/calls/{conversationId}/participants/{participantId}`. Laut API-Spezifikation benötigt der Agent dafür eine der Berechtigungen `conversation:communication:disconnect`, `conversation:participant:wrapup` oder `conversation:call:record` – in Standard-Agentenrollen enthalten.
 
 Das Agent-Mikrofon wird nur während eines Demo-Anrufs aus dieser App gesteuert und danach wieder freigegeben. Die Stummschaltung erfolgt serverseitig in Genesys Cloud, genau wie der Stumm-Knopf im Agent Desktop.
+
+---
+
+## Social Media & Chat (Web Messaging)
+
+Echte WhatsApp-, Instagram- oder Facebook-Konten werden nicht angebunden. Die Apps sehen aus wie die Originale, sprechen aber mit der [Web Messaging Guest API](https://developer.genesys.cloud/commdigital/digital/webmessaging/websocketapi) eines Messenger-Deployments der Demo-Organisation (`wss://webmessaging.<region>/v1?deploymentId=…`). Für Gast-Sitzungen ist **keine Anmeldung** nötig – nur Region und Deployment-ID.
+
+Im Agent Desktop erscheinen die Chats deshalb als **Web-Messaging-Interaktion** (nicht mit WhatsApp-Symbol). Welcher Kanal simuliert wird, liefert das Custom Attribute `demoChannel`.
+
+### Einrichten in der Demo-Organisation
+
+1. **Architect → Inbound Message Flow** anlegen (Bot-Flow oder „Transfer to ACD“ in eine Chat-Queue) und veröffentlichen.
+2. **Admin → Message → Messenger Configurations:** Konfiguration anlegen; für eine Bot-Begrüßung beim Öffnen **Auto-Start** aktivieren.
+3. **Admin → Message → Messenger Deployments:** Deployment mit dieser Konfiguration und dem Flow anlegen. Unter **Allowed Domains** die Domain dieser App eintragen (z. B. `demo-caller.vercel.app`, für die lokale Entwicklung `localhost`) oder alle Domains erlauben.
+4. In der App unter **Einstellungen → Social Media & Chat** Region und Deployment-ID eintragen und optional **Bot begrüßt beim Öffnen** einschalten. Unter **Eigene Deployments pro Kanal** kann jeder Kanal ein eigenes Deployment bekommen, z. B. einen eigenen Bot für WhatsApp.
+
+Ein Deployment für alle Kanäle reicht: Jeder Kanal hält eine eigene Gast-Sitzung, der Flow verzweigt bei Bedarf über `demoChannel`.
+
+### Custom Attributes (Architect: „Get Participant Data“)
+
+| Attribut | Inhalt |
+| --- | --- |
+| `demoChannel` | `whatsapp`, `instagram`, `messenger`, `app` |
+| `demoChannelName`, `demoBrand` | Anzeigename des Kanals und Name der Marke aus „Kunden-App“ |
+| `customerName`, `customerFirstName`, `customerLastName`, `customerEmail`, `customerPhone`, `customerId` | aus Einstellungen → Kundenprofil |
+| `context.firstName`, `context.lastName`, `context.email`, `context.phone` | Standardfelder für die Kundendaten im Agent Desktop |
+
+Unterstützt werden Text, Quick Replies, Buttons, Karten und Karussells, Bilder und Anhänge vom Agenten sowie die Tipp-Anzeige. Die Gast-Sitzungen hält immer nur ein Tab bzw. Fenster der App; öffnet man die App ein zweites Mal, übernimmt das neue Fenster.
+
+---
+
+## E-Mail
+
+Die Mail-App legt beim Senden über die angemeldete **Agent-Organisation** eine eingehende E-Mail-Interaktion an (`POST /api/v2/conversations/emails`, Richtung INBOUND, Third-Party-Provider). Es wird nichts per SMTP verschickt, eine echte Mail-Domain ist nicht nötig. Antworten aus dem Agent Desktop ruft die App alle 6 Sekunden über `GET /api/v2/conversations/emails/{id}/messages` ab und zeigt sie im Posteingang.
+
+1. Agent-Organisation anmelden: **Einstellungen → Genesys Cloud → Agent-Anmeldung verwenden** (siehe [Optionale Agent-Org](#optionale-agent-org)).
+2. Dem Agenten die Berechtigung **Conversation › Email › Create** geben (`conversation:email:create`). Der OAuth-Client braucht den Scope `conversations`, der ohnehin gesetzt ist.
+3. Unter **Einstellungen → Mail** die Empfängeradresse und entweder eine **Queue-ID** (direkt in die Queue) oder die ID eines **Inbound Email Flows** eintragen.
+
+Absender ist die E-Mail-Adresse aus dem Kundenprofil. Antwortet der Kunde auf eine Agenten-Mail, entsteht eine neue Interaktion, denn die API kann keinen Kundentext an eine bestehende Konversation anhängen.
 
 ---
 
@@ -272,9 +338,15 @@ Für lokale Anmeldungen `http://localhost:5173/oauth/callback` (bzw. `:4173` fü
 ```
 src/
 ├─ main.tsx              Einstieg, OAuth-Callback zuerst, dann App
-├─ App.tsx               Rahmen, Tab-Leiste, Gesprächsansicht, Sheets
-├─ components/           Telefon, Favoriten, Profile, Einstellungen, Gespräch, Audio, Hilfe, Diagnose
+├─ App.tsx               Hintergrunddienste (Messaging, Mail, Banner), Gerät
+├─ components/
+│  ├─ os/                Gerät, Statusleiste, Dynamic Island, Home-Bildschirm, Home-Geste, Banner
+│  ├─ apps/              Telefon, WhatsApp/Instagram/Messenger, Kunden-App, Mail, Einstellungen, Navigationsstapel
+│  └─ …                  Tastenfeld, Favoriten, Profile, Einstellungs-Abschnitte, Gespräch, Audio, Hilfe, Diagnose
 ├─ lib/
+│  ├─ os.ts              Vordergrund-App, Öffnen/Schließen-Animationen, Home-Geste, Banner
+│  ├─ messaging.ts       Web Messaging Guest API (WebSocket) pro Kanal, Verlauf, Ungelesen
+│  ├─ email.ts           Third-Party-E-Mail über die Agent-Org, Postfach, Abholen der Antworten
 │  ├─ auth.ts            PKCE-Login (Pop-up/Weiterleitung), Callback-Verarbeitung
 │  ├─ phone.ts           WebRTC-SDK-Anbindung, Anrufablauf, DTMF, Geräte
 │  ├─ agent.ts           Agent-Org: aktive Interaktion erkennen, Mikrofon steuern
@@ -293,7 +365,8 @@ src/
 
 | Daten | Speicherort |
 | --- | --- |
-| Profile, Favoriten, Anrufliste, Einstellungen | `localStorage` (keine Geheimnisse) |
+| Profile, Favoriten, Anrufliste, Einstellungen, Kundenprofil, Branding | `localStorage` (keine Geheimnisse) |
+| Chat-Verläufe, Gast-Sitzungs-IDs, E-Mails | `localStorage`, pro Profil |
 | Audio-Dateien | `IndexedDB` |
 | Access Tokens | Arbeitsspeicher; zusätzlich `sessionStorage` des Tabs, solange „Anmeldung im Tab merken“ aktiv ist (Standard), damit ein Neuladen keine erneute Anmeldung erfordert |
 | PKCE Code Verifier | Arbeitsspeicher, bei Weiterleitung kurzzeitig `sessionStorage`; nach dem Token-Austausch gelöscht |
@@ -301,7 +374,7 @@ src/
 
 - Kein Backend, keine zentrale Datenbank, keine Telemetrie, kein Tracking, keine externen Schriftarten oder CDNs.
 - Abmelden widerruft das Token bei Genesys (`DELETE /api/v2/tokens/me`). Manuell eingegebene Tokens werden nur verworfen.
-- Die Content Security Policy erlaubt Verbindungen nur zu Genesys-Cloud-Domains.
+- Die Content Security Policy erlaubt Verbindungen nur zu Genesys-Cloud-Domains. Bilder dürfen von beliebigen HTTPS-Quellen geladen werden, weil Bot-Avatare, Kartenbilder und Anhänge von Genesys- und Kunden-Domains kommen.
 - Das Diagnose-Log entfernt Tokens, Autorisierungscodes, SDP, OAuth-State und kürzt Rufnummern auf die letzten Ziffern.
 - **Einstellungen → Datenschutz & Speicher → Alle lokalen Daten löschen** entfernt Profile, Favoriten, Verlauf und die Audio-Bibliothek und meldet ab.
 
@@ -316,6 +389,8 @@ Ein vertraulicher OAuth-Client (mit Client Secret) wird für keinen Anwendungsfa
 - Pop-ups für die App-Domain erlauben (Login, schmales Fenster).
 - Die App kann die Audioausgabe anderer Tabs/Programme nicht steuern (siehe Rollenwechsel).
 - Nur ausgehende Anrufe; eingehende Anrufe an den Caller-Benutzer werden nicht angenommen.
+- Social-Media-Kanäle sind simuliert: Im Agent Desktop erscheinen sie als Web Messaging, nicht als WhatsApp/Instagram/Facebook.
+- Mail benötigt die Agent-Anmeldung. Antworten des Agenten werden nur abgeholt, solange die App geöffnet ist.
 - Der automatische Rollenwechsel reagiert auf den Tastaturfokus des App-Fensters. Ein Klick in ein anderes Fenster oder Programm wechselt in den Agent Mode; nur die Maus über ein anderes Fenster zu bewegen, nicht.
 
 ---
@@ -337,6 +412,11 @@ Ein vertraulicher OAuth-Client (mit Client Secret) wird für keinen Anwendungsfa
 | Mikrofon blockiert | Mikrofonzugriff über das Schloss-Symbol in der Adressleiste erlauben |
 | Anruf wird woanders angenommen | Weitere Tabs/Fenster dieser App oder die Genesys-Cloud-Oberfläche des Caller-Benutzers schließen |
 | Agent-Mikrofon reagiert nicht | Mit dem Agenten anmelden, der das Gespräch führt; Scope `conversations` und Berechtigungen prüfen |
+| Chat bleibt bei „Verbinde …“ oder meldet einen Fehler | Region und Deployment-ID prüfen, Deployment muss aktiv sein und die App-Domain unter „Allowed Domains“ erlauben |
+| Chat verbunden, aber keine Antwort | Inbound Message Flow des Deployments prüfen (veröffentlicht? Bot oder Queue mit verfügbarem Agenten?) |
+| „In einem anderen Fenster aktiv“ | Die App ist in einem weiteren Tab offen; dort schließen oder im Chat „Erneut verbinden“ |
+| Mail: HTTP 403 | Agent braucht „Conversation › Email › Create“, OAuth-Client den Scope `conversations` |
+| Mail kommt an, aber keine Antwort im Posteingang | Der Agent muss im Agent Desktop auf die E-Mail antworten (Senden); die App muss in diesem Moment geöffnet sein |
 
 Für Support-Fälle: **Einstellungen → Diagnose → Diagnosebereich anzeigen**, Problem reproduzieren und das Log kopieren. Es enthält keine Tokens und keine vollständigen Rufnummern.
 

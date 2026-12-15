@@ -143,7 +143,7 @@ function LoginBlock({ role, cfg }: { role: OrgRole; cfg: { region: string; clien
   );
 }
 
-function StationSection() {
+export function StationSection() {
   const state = useStore(phone.store);
   const auth = useStore(authStore);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -241,7 +241,7 @@ function StationSection() {
   );
 }
 
-function ProfileFields({ profile }: { profile: ConnectionProfile }) {
+export function ProfileFields({ profile }: { profile: ConnectionProfile }) {
   const auth = useStore(authStore);
   const locked = !!auth.caller;
   const set = (patch: Partial<ConnectionProfile>) => updateProfile(profile.id, patch);
@@ -299,7 +299,7 @@ function ProfileFields({ profile }: { profile: ConnectionProfile }) {
   );
 }
 
-function AgentSection({ profile }: { profile: ConnectionProfile }) {
+export function AgentSection({ profile }: { profile: ConnectionProfile }) {
   const auth = useStore(authStore);
   const agent = useStore(agentLink.store);
   const locked = !!auth.agent;
@@ -319,7 +319,7 @@ function AgentSection({ profile }: { profile: ConnectionProfile }) {
       <div className="group">
         <div className="field">
           <span className="field-label" style={{ flex: 1, width: 'auto' }}>
-            Agent-Mikrofon steuern
+            Agent-Anmeldung verwenden
             {status && (
               <span className="field-sub" style={{ color: status.color }}>
                 {status.text}
@@ -328,7 +328,7 @@ function AgentSection({ profile }: { profile: ConnectionProfile }) {
           </span>
           <Switch
             on={profile.agent.enabled}
-            label="Agent-Mikrofon steuern"
+            label="Agent-Anmeldung verwenden"
             onChange={(v) => {
               if (!v && auth.agent) void logout('agent');
               set({ enabled: v });
@@ -386,25 +386,23 @@ function AgentSection({ profile }: { profile: ConnectionProfile }) {
       </div>
       {auth.agent?.orgMismatch && <div className="notice warn">Die angemeldete Agent-Organisation entspricht nicht der eingetragenen Organization ID.</div>}
       <div className="group-footer">
-        Beim Rollenwechsel schaltet die App das Mikrofon des Agenten über die Conversations API stumm (Customer Mode) bzw. wieder an (Agent Mode) – dafür hier als derselbe Agent anmelden, der den
-        Demo-Anruf annimmt.
-        {!profile.agent.enabled && <> Ohne Agent-Anmeldung bleibt das Agent-Mikrofon offen; mit gemeinsamem Headset hörst du dich dann doppelt.</>}
+        Wird für zwei Dinge gebraucht: Beim Rollenwechsel schaltet die App das Mikrofon des Agenten stumm (Customer Mode) bzw. wieder an (Agent Mode), und die Mail-App legt hierüber
+        eingehende E-Mails an und holt die Antworten ab. Dafür als derselbe Agent anmelden, der die Demo-Interaktionen annimmt.
+        {!profile.agent.enabled && <> Ohne Agent-Anmeldung bleibt das Agent-Mikrofon offen und Mail ist nicht verfügbar.</>}
       </div>
     </>
   );
 }
 
-export function ProfilesTab({ onOpenHelp }: { onOpenHelp: () => void }) {
+/** Profile picker plus caller and agent organization, shown on the "Genesys Cloud" page of the Settings app. */
+export function GenesysSections({ onOpenHelp }: { onOpenHelp: () => void }) {
   const settings = useStore(settingsStore);
   const profiles = useStore(profilesStore);
   const auth = useStore(authStore);
   const profile = profiles.find((p) => p.id === settings.activeProfileId) ?? activeProfile();
 
   return (
-    <div className="screen">
-      <div className="nav-row" />
-      <h1 className="large-title">Profile</h1>
-
+    <>
       {!auth.caller && !profile.clientId && (
         <div className="notice">
           <b>Erste Schritte:</b> OAuth-Client in der Caller-Organisation anlegen, Client ID hier eintragen und anmelden.
@@ -445,13 +443,10 @@ export function ProfilesTab({ onOpenHelp }: { onOpenHelp: () => void }) {
           </button>
         )}
       </div>
+      <div className="group-footer">Ein Profil bündelt Organisationen, Kunden-App-Branding, Messaging- und Mail-Konfiguration – z. B. ein Profil pro Kunde oder Demo.</div>
 
       <ProfileFields profile={profile} key={profile.id} />
       <AgentSection profile={profile} key={`agent-${profile.id}`} />
-      <div className="group-footer" style={{ paddingBottom: 30 }}>
-        Profile enthalten nur Organisationen, OAuth-Clients und Anmeldungen. Ausgehende Nummern, Rollenwechsel und Audio gelten global unter <b>Einstellungen</b>.
-      </div>
-    </div>
+    </>
   );
 }
-

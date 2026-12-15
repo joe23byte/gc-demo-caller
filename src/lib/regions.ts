@@ -39,3 +39,4 @@ export function regionLabel(host: string): string {
 export const loginHost = (host: string) => `https://login.${host}`;
 export const apiHost = (host: string) => `https://api.${host}`;
 export const appsHost = (host: string) => `https://apps.${host}`;
+export const webMessagingHost = (host: string) => `wss://webmessaging.${host}/v1`;

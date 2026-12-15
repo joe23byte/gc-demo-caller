@@ -19,7 +19,7 @@ import {
 } from '../lib/controller';
 import type { ThemePreference } from '../lib/storage';
 
-function CallerIdSection() {
+export function CallerIdSection() {
   const { callerIds } = useStore(settingsStore);
   const [number, setNumber] = useState('');
   const [label, setLabel] = useState('');
@@ -68,14 +68,10 @@ function CallerIdSection() {
   );
 }
 
-export function SettingsTab() {
+export function RoleSection() {
   const settings = useStore(settingsStore);
-
   return (
-    <div className="screen">
-      <div className="nav-row" />
-      <h1 className="large-title">Einstellungen</h1>
-
+    <>
       <div className="group-header">Rollenwechsel</div>
       <div className="group">
         <div className="field">
@@ -87,13 +83,18 @@ export function SettingsTab() {
       </div>
       <div className="group-footer">
         <b>Customer Mode</b> (Fokus auf dieser App): Caller an, Agent-Mikrofon stumm. <b>Agent Mode</b> (Fokus woanders): Caller stumm, Agent-Mikrofon an. Das Agent-Mikrofon wird
-        gesteuert, sobald im Profil die Agent-Organisation angemeldet ist.
+        gesteuert, sobald unter Genesys Cloud die Agent-Organisation angemeldet ist.
         <br />
         <b>Tipp gegen Echo:</b> Tab des Agent Desktops stummschalten (Rechtsklick auf den Tab → „Website stummschalten“), sonst spielt er deine eigene Kundenstimme ab.
       </div>
+    </>
+  );
+}
 
-      <CallerIdSection />
-
+export function AudioSection() {
+  const settings = useStore(settingsStore);
+  return (
+    <>
       <div className="group-header">Audio</div>
       <DeviceFields />
       <div className="group">
@@ -104,11 +105,18 @@ export function SettingsTab() {
           <Switch on={settings.dtmfTones} label="Tastentöne" onChange={(v) => updateSettings({ dtmfTones: v })} />
         </div>
       </div>
+    </>
+  );
+}
 
-      <div className="group-header">Darstellung</div>
+export function AppearanceSection() {
+  const settings = useStore(settingsStore);
+  return (
+    <>
+      <div className="group-header">Erscheinungsbild</div>
       <div className="group">
         <div className="field">
-          <span className="field-label">Erscheinung</span>
+          <span className="field-label">Modus</span>
           <div className="segmented" style={{ margin: 0, width: 210 }}>
             {(
               [
@@ -129,8 +137,15 @@ export function SettingsTab() {
           </button>
         )}
       </div>
-      {!isCompactWindow && <div className="group-footer">Das schmale Fenster übernimmt die Telefonverbindung; dieser Tab geht dann offline.</div>}
+      {!isCompactWindow && <div className="group-footer">Das schmale Fenster übernimmt Telefon- und Chat-Verbindungen; dieser Tab geht dann offline.</div>}
+    </>
+  );
+}
 
+export function PrivacySection() {
+  const settings = useStore(settingsStore);
+  return (
+    <>
       <div className="group-header">Datenschutz & Speicher</div>
       <div className="group">
         <div className="field">
@@ -150,34 +165,44 @@ export function SettingsTab() {
         <button
           className="button-row destructive"
           onClick={() => {
-            if (window.confirm('Alle lokalen Daten (Profile, Favoriten, Verlauf, Audio-Bibliothek) löschen und abmelden?')) void resetAllLocalData();
+            if (window.confirm('Alle lokalen Daten (Profile, Favoriten, Verlauf, Chats, E-Mails, Audio-Bibliothek) löschen und abmelden?')) void resetAllLocalData();
           }}
         >
           Alle lokalen Daten löschen
         </button>
       </div>
       <div className="group-footer">
-        Access Tokens liegen nur im Arbeitsspeicher; optional im sessionStorage dieses Tabs (wird beim Schließen gelöscht). Einstellungen liegen im localStorage, Audiodateien in IndexedDB. Es gibt
-        keine zentrale Datenbank und kein Tracking.
+        Access Tokens liegen nur im Arbeitsspeicher; optional im sessionStorage dieses Tabs (wird beim Schließen gelöscht). Einstellungen, Chats und E-Mails liegen im localStorage, Audiodateien in
+        IndexedDB. Es gibt keine zentrale Datenbank und kein Tracking.
       </div>
+    </>
+  );
+}
 
-      <div className="group-header">Diagnose</div>
+export function DiagnosticsSection() {
+  const settings = useStore(settingsStore);
+  return (
+    <>
       <div className="group">
         <div className="field">
           <span className="field-label" style={{ flex: 1, width: 'auto' }}>
-            Diagnosebereich anzeigen
+            Protokoll anzeigen
           </span>
-          <Switch on={settings.showDiagnostics} label="Diagnosebereich anzeigen" onChange={(v) => updateSettings({ showDiagnostics: v })} />
+          <Switch on={settings.showDiagnostics} label="Protokoll anzeigen" onChange={(v) => updateSettings({ showDiagnostics: v })} />
         </div>
       </div>
       {settings.showDiagnostics && <Diagnostics />}
+    </>
+  );
+}
 
-      <div className="group-footer" style={{ marginTop: 0, textAlign: 'center', paddingBottom: 30 }}>
-        Genesys Demo Caller {__APP_VERSION__} ·{' '}
-        <a href={`${appsHost(activeProfile().region)}`} target="_blank" rel="noreferrer noopener" style={{ color: 'var(--blue)' }}>
-          Genesys Cloud öffnen
-        </a>
-      </div>
+export function VersionFooter() {
+  return (
+    <div className="group-footer" style={{ marginTop: 0, textAlign: 'center', paddingBottom: 30 }}>
+      Genesys Demo Caller {__APP_VERSION__} ·{' '}
+      <a href={`${appsHost(activeProfile().region)}`} target="_blank" rel="noreferrer noopener" style={{ color: 'var(--blue)' }}>
+        Genesys Cloud öffnen
+      </a>
     </div>
   );
 }

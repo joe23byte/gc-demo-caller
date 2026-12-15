@@ -8,6 +8,9 @@ export const AGENT_SCOPES = ['conversations', 'organization:readonly', 'user-bas
 
 const SECTIONS = [
   ['start', 'Schnellstart'],
+  ['iphone', 'Bedienung'],
+  ['messaging', 'Social Media & Chat'],
+  ['mail', 'Mail'],
   ['oauth', 'OAuth-Client'],
   ['perms', 'Berechtigungen'],
   ['phone', 'WebRTC-Telefon'],
@@ -40,8 +43,9 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
         <h3 ref={section('start')}>Überblick</h3>
         <div className="card">
           <p>
-            Der Demo Caller ist ein WebRTC-Softphone, das sich als Benutzer einer <b>dedizierten Caller-Organisation</b> anmeldet und von dort echte ausgehende Anrufe führt – z. B. auf die
-            Service-Nummer einer <b>Kunden-/Demo-Organisation</b>. So lassen sich Kundengespräche End-to-End simulieren.
+            Der Demo Caller simuliert das iPhone eines Kunden mit allen Kontaktwegen: <b>Telefon</b> (WebRTC-Softphone einer dedizierten Caller-Organisation, echte Anrufe z. B. auf die
+            Service-Nummer der Demo-Organisation), <b>WhatsApp, Instagram, Messenger</b> und eine <b>Kunden-App</b> mit austauschbarem Branding (alle über Genesys Cloud Web Messaging) sowie{' '}
+            <b>Mail</b> (eingehende E-Mail-Interaktionen). So lassen sich Kundenkontakte End-to-End aus Kundensicht zeigen.
           </p>
           <p>
             <span className="tag req">Pflicht</span>
@@ -49,16 +53,116 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
           </p>
           <p>
             <span className="tag opt">Optional</span>
-            <b>Agent-Organisation</b>: zweiter OAuth-Client, damit die App beim Rollenwechsel das Mikrofon des Agenten über die API stummschalten kann.
+            <b>Messenger-Deployment</b> der Demo-Organisation für die Chat-Apps – ohne Login, nur Deployment-ID.
+          </p>
+          <p>
+            <span className="tag opt">Optional</span>
+            <b>Agent-Organisation</b>: zweiter OAuth-Client, damit die App beim Rollenwechsel das Mikrofon des Agenten stummschalten und E-Mails anlegen kann.
           </p>
           <h4>Checkliste</h4>
           <ol>
             <li>In der Caller-Org ein WebRTC-Telefon für den Caller-Benutzer anlegen.</li>
             <li>OAuth-Client vom Typ „Code Authorization“ mit unten stehender Redirect URI und Scopes anlegen.</li>
-            <li>In der App unter Profile Region und Client ID eintragen, anmelden.</li>
+            <li>In der App unter Einstellungen → Genesys Cloud Region und Client ID eintragen, anmelden.</li>
             <li>Prüfen, dass unter „WebRTC-Telefon“ das Telefon zugeordnet ist.</li>
             <li>Zielrufnummer wählen (E.164, z. B. +4930…) und anrufen.</li>
           </ol>
+        </div>
+
+        <h3 ref={section('iphone')}>Bedienung wie auf dem iPhone</h3>
+        <div className="card">
+          <ul>
+            <li>
+              <b>App öffnen:</b> Icon antippen – die App zoomt aus dem Icon auf.
+            </li>
+            <li>
+              <b>Zurück zum Home-Bildschirm:</b> den Home-Balken unten nach oben wischen (mit Maus ziehen) oder antippen, die Seitentaste rechts am Gerät klicken oder <b>⌘⇧H</b> bzw.{' '}
+              <b>Strg+Umschalt+H</b> drücken – wie im Xcode-Simulator. Die App behält ihren Zustand und öffnet sich beim nächsten Mal an derselben Stelle.
+            </li>
+            <li>
+              <b>Laufender Anruf:</b> Beim Verlassen schrumpft der Anruf in die Dynamic Island; Antippen holt ihn zurück.
+            </li>
+            <li>
+              <b>Neue Nachrichten</b> erscheinen als Banner und als rote Badges am Icon; Banner antippen öffnet den Chat bzw. die E-Mail.
+            </li>
+            <li>
+              Alle Einstellungen liegen zentral in der App <b>Einstellungen</b>; das Widget auf dem Home-Bildschirm zeigt den Status von Telefon, Messaging und Mail.
+            </li>
+          </ul>
+        </div>
+
+        <h3 ref={section('messaging')}>Social Media & Kunden-App (Web Messaging)</h3>
+        <div className="card">
+          <p>
+            Echte WhatsApp-, Instagram- oder Facebook-Konten werden nicht angebunden. Die Apps sehen aus wie die Originale, sprechen aber mit der{' '}
+            <b>Web Messaging Guest API</b> eines Messenger-Deployments der Demo-Organisation. Im Agent Desktop erscheinen die Chats daher als <b>Web-Messaging-Interaktion</b> (nicht mit
+            WhatsApp-Symbol) – den simulierten Kanal liefert das Custom Attribute <code>demoChannel</code>.
+          </p>
+          <h4>Einrichten in der Demo-Organisation</h4>
+          <ol>
+            <li>
+              <b>Architect → Inbound Message Flow</b> anlegen (Bot-Flow oder „Transfer to ACD“ in eine Chat-Queue) und veröffentlichen.
+            </li>
+            <li>
+              <b>Admin → Message → Messenger Configurations</b>: Konfiguration anlegen; für eine Bot-Begrüßung beim Öffnen „Auto-Start“ aktivieren.
+            </li>
+            <li>
+              <b>Admin → Message → Messenger Deployments</b>: Deployment mit dieser Konfiguration und dem Flow anlegen. Bei „Allowed Domains“ die Domain dieser App (bzw. „alle Domains“)
+              erlauben.
+            </li>
+            <li>
+              In der App unter <b>Einstellungen → Social Media & Chat</b> Region und Deployment-ID eintragen. Optional pro Kanal ein eigenes Deployment (z. B. eigener Flow/Bot für WhatsApp).
+            </li>
+          </ol>
+          <h4>Custom Attributes (Architect: „Get Participant Data“)</h4>
+          <table>
+            <tbody>
+              <tr>
+                <td>demoChannel</td>
+                <td>
+                  <code>whatsapp</code>, <code>instagram</code>, <code>messenger</code>, <code>app</code> bzw. <code>email</code>
+                </td>
+              </tr>
+              <tr>
+                <td>demoChannelName, demoBrand</td>
+                <td>Anzeigename des Kanals und Name der Marke aus „Kunden-App“</td>
+              </tr>
+              <tr>
+                <td>customerName, customerFirstName, customerLastName, customerEmail, customerPhone, customerId</td>
+                <td>aus Einstellungen → Kundenprofil</td>
+              </tr>
+              <tr>
+                <td>context.firstName, context.lastName, context.email, context.phone</td>
+                <td>Standardfelder für die Kundendaten im Agent Desktop</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="muted">
+            Unterstützt werden Text, Quick Replies, Buttons, Karten und Karussells, Bilder/Anhänge vom Agenten sowie Tipp-Anzeige. „Neue Unterhaltung starten“ (Kontaktname im Chat antippen)
+            beginnt eine frische Gast-Sitzung.
+          </p>
+        </div>
+
+        <h3 ref={section('mail')}>Mail</h3>
+        <div className="card">
+          <p>
+            Die Mail-App legt beim Senden über die angemeldete <b>Agent-Organisation</b> eine eingehende E-Mail-Interaktion an (<code>POST /api/v2/conversations/emails</code>, Richtung INBOUND,
+            Third-Party-Provider). Es wird nichts per SMTP verschickt. Antworten aus dem Agent Desktop ruft die App alle 6 s über{' '}
+            <code>GET /api/v2/conversations/emails/&#123;id&#125;/messages</code> ab und zeigt sie im Eingang.
+          </p>
+          <ol>
+            <li>Agent-Organisation anmelden (Einstellungen → Genesys Cloud → Agent-Anmeldung verwenden).</li>
+            <li>
+              Dem Agenten die Berechtigung <b>Conversation › Email › Create</b> geben; der OAuth-Client braucht den Scope <code>conversations</code>.
+            </li>
+            <li>
+              Unter <b>Einstellungen → Mail</b> eine <b>Queue-ID</b> (direkt in die Queue) oder die ID eines <b>Inbound Email Flows</b> eintragen, dazu die Empfängeradresse.
+            </li>
+          </ol>
+          <p className="muted">
+            Absender ist die E-Mail-Adresse aus dem Kundenprofil. Eine Antwort des Kunden auf eine Agenten-Mail erzeugt eine neue Interaktion (die API kann keinen Kundentext an eine bestehende
+            Konversation anhängen).
+          </p>
         </div>
 
         <h3 ref={section('oauth')}>OAuth-Client der Caller-Organisation</h3>
@@ -193,8 +297,8 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
           <CopyLine value={AGENT_SCOPES.join(' ')} label="Scopes kopiert" />
           <ol start={3}>
             <li>
-              Unter <b>Profile → Agent-Organisation</b> „Agent-Mikrofon steuern“ einschalten, Region und Client ID eintragen und als <b>derselbe Agent</b> anmelden, der den
-              Demo-Anruf annimmt.
+              Unter <b>Einstellungen → Genesys Cloud → Agent-Organisation</b> „Agent-Anmeldung verwenden“ einschalten, Region und Client ID eintragen und als <b>derselbe Agent</b>{' '}
+              anmelden, der den Demo-Anruf annimmt.
             </li>
           </ol>
           <p>
@@ -243,7 +347,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
               </tr>
               <tr>
                 <td>Manueller Access Token</td>
-                <td>Nur für technische Tests (Profile → „Technischer Test“). Wird nur im Arbeitsspeicher gehalten und beim Abmelden nicht widerrufen.</td>
+                <td>Nur für technische Tests (Einstellungen → Genesys Cloud → „Technischer Test“). Wird nur im Arbeitsspeicher gehalten und beim Abmelden nicht widerrufen.</td>
               </tr>
               <tr>
                 <td>Token Implicit Grant</td>
@@ -337,13 +441,25 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
                 <td>Safari unterstützt die Auswahl nicht; Chrome, Edge oder Firefox verwenden.</td>
               </tr>
               <tr>
+                <td>Chat „Verbinde …“ / Fehler</td>
+                <td>Deployment-ID und Region prüfen; im Deployment die Domain dieser App erlauben. Ist die App in einem zweiten Tab offen, übernimmt „Erneut verbinden“ die Chats.</td>
+              </tr>
+              <tr>
+                <td>Mail: HTTP 403</td>
+                <td>Berechtigung „Conversation › Email › Create“ für den Agenten bzw. Scope „conversations“ am Agent-OAuth-Client fehlt.</td>
+              </tr>
+              <tr>
+                <td>Mail: keine Antwort im Eingang</td>
+                <td>Antworten werden nur für E-Mails abgeholt, die diese App gesendet hat (4 h lang). Der angemeldete Agent muss die Interaktion sehen dürfen.</td>
+              </tr>
+              <tr>
                 <td>Agent-Mikrofon reagiert nicht</td>
-                <td>Mit dem Agenten anmelden, der das Gespräch führt; Scope „conversations“ und Berechtigungen prüfen. Status unter Profile → Agent-Organisation.</td>
+                <td>Mit dem Agenten anmelden, der das Gespräch führt; Scope „conversations“ und Berechtigungen prüfen. Status unter Einstellungen → Genesys Cloud → Agent-Organisation.</td>
               </tr>
               <tr>
                 <td>Ich höre mich doppelt</td>
                 <td>
-                  Zwei Wege bei gemeinsamem Headset: (1) Das offene Agent-Mikrofon nimmt die Kundenstimme mit auf – Agent-Mikrofon im Profil koppeln. (2) Der Agent Desktop spielt die
+                  Zwei Wege bei gemeinsamem Headset: (1) Das offene Agent-Mikrofon nimmt die Kundenstimme mit auf – Agent-Anmeldung in den Einstellungen aktivieren. (2) Der Agent Desktop spielt die
                   Kundenstimme ab – dessen Tab stummschalten (Rechtsklick auf den Tab → „Website stummschalten“).
                 </td>
               </tr>

@@ -13,7 +13,11 @@ import {
   writeSessionToken,
   clearAllSessionTokens,
   uid,
+  removeKeysWithPrefix,
   type AppSettings,
+  type ChannelId,
+  type MessagingChannelConfig,
+  type Persona,
   type ConnectionProfile,
   type CallerIdOption,
   type Favorite,
@@ -282,8 +286,36 @@ settingsStore.subscribe(() => {
 
 /* ---------------- Profiles ---------------- */
 
-export function updateProfile(id: string, patch: Partial<ConnectionProfile>) {
-  profilesStore.set((list) => list.map((p) => (p.id === id ? { ...p, ...patch, agent: { ...p.agent, ...(patch.agent ?? {}) } } : p)));
+export type ProfilePatch = Partial<Omit<ConnectionProfile, 'agent' | 'brand' | 'messaging' | 'email'>> & {
+  agent?: Partial<ConnectionProfile['agent']>;
+  brand?: Partial<ConnectionProfile['brand']>;
+  messaging?: Partial<Omit<ConnectionProfile['messaging'], 'channels'>> & { channels?: Partial<Record<ChannelId, Partial<MessagingChannelConfig>>> };
+  email?: Partial<ConnectionProfile['email']>;
+};
+
+function mergeProfile(p: ConnectionProfile, patch: ProfilePatch): ConnectionProfile {
+  const channels = { ...p.messaging.channels };
+  for (const [id, c] of Object.entries(patch.messaging?.channels ?? {}) as [ChannelId, Partial<MessagingChannelConfig>][]) channels[id] = { ...channels[id], ...c };
+  return {
+    ...p,
+    ...patch,
+    agent: { ...p.agent, ...patch.agent },
+    brand: { ...p.brand, ...patch.brand },
+    messaging: { ...p.messaging, ...patch.messaging, channels },
+    email: { ...p.email, ...patch.email }
+  };
+}
+
+export function updateProfile(id: string, patch: ProfilePatch) {
+  profilesStore.set((list) => list.map((p) => (p.id === id ? mergeProfile(p, patch) : p)));
+}
+
+export const updateActiveProfile = (patch: ProfilePatch) => updateProfile(activeProfile().id, patch);
+
+export const updatePersona = (patch: Partial<Persona>) => settingsStore.set((s) => ({ ...s, persona: { ...s.persona, ...patch } }));
+
+export function personaName(persona: Persona = settingsStore.get().persona): string {
+  return `${persona.firstName} ${persona.lastName}`.trim() || 'Kunde';
 }
 
 export async function selectProfile(id: string) {
@@ -299,7 +331,7 @@ export async function selectProfile(id: string) {
 
 export async function addProfile(copyFrom?: ConnectionProfile) {
   const base = createProfile(copyFrom ? `${copyFrom.name} (Kopie)` : `Profil ${profilesStore.get().length + 1}`);
-  const profile = copyFrom ? { ...copyFrom, id: base.id, name: base.name, agent: { ...copyFrom.agent } } : base;
+  const profile = copyFrom ? { ...(structuredClone(copyFrom) as ConnectionProfile), id: base.id, name: base.name } : base;
   profilesStore.set((list) => [...list, profile]);
   await selectProfile(profile.id);
   return profile;
@@ -544,6 +576,8 @@ export async function resetAllLocalData() {
   await logoutAll();
   clearAllSessionTokens();
   ['gdc.settings.v1', 'gdc.profiles.v1', 'gdc.favorites.v1', 'gdc.history.v1'].forEach((k) => localStorage.removeItem(k));
+  removeKeysWithPrefix('gdc.chat.');
+  removeKeysWithPrefix('gdc.mail.');
   const { clearLibrary } = await import('./audioLibrary');
   await clearLibrary().catch(() => undefined);
   window.location.replace('/');
