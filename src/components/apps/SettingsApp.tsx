@@ -619,12 +619,12 @@ function DisplayPage() {
       <div className="group">
         <div className="field">
           <span className="field-label" style={{ flex: 1, width: 'auto' }}>
-            Spaß-Apps anzeigen
+            Zusatz-Apps anzeigen
           </span>
-          <Switch on={settings.funApps} label="Spaß-Apps anzeigen" onChange={(v) => updateSettings({ funApps: v })} />
+          <Switch on={settings.funApps} label="Zusatz-Apps anzeigen" onChange={(v) => updateSettings({ funApps: v })} />
         </div>
       </div>
-      <div className="group-footer">Safari, Musik, Rechner und Snake – zum Auflockern. Für ernste Demos ausblenden.</div>
+      <div className="group-footer">Safari, Karten, Wetter, Kalender, Uhr, Kamera, Notizen, Musik, Rechner, Snake und 2048 – für mehr iPhone-Gefühl. Für ernste Demos ausblenden.</div>
       <div className="group">
         <div className="row" style={{ display: 'block', fontSize: 15, lineHeight: 1.45 }}>
           Zurück zum Home-Bildschirm:

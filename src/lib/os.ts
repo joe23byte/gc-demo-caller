@@ -5,10 +5,28 @@ import { Store } from './store';
  * home screen icon, the home gesture, the in-call screen vs. the Dynamic Island, and banners.
  */
 
-export type AppId = 'phone' | 'whatsapp' | 'instagram' | 'messenger' | 'mail' | 'app' | 'settings' | 'safari' | 'music' | 'calculator' | 'snake';
+export type AppId =
+  | 'phone'
+  | 'whatsapp'
+  | 'instagram'
+  | 'messenger'
+  | 'mail'
+  | 'app'
+  | 'settings'
+  | 'safari'
+  | 'maps'
+  | 'weather'
+  | 'calendar'
+  | 'clock'
+  | 'camera'
+  | 'notes'
+  | 'music'
+  | 'calculator'
+  | 'snake'
+  | 'game2048';
 
-/** Gimmick apps without Genesys relevance; hidden via Einstellungen → Anzeige when a demo should stay serious. */
-export const FUN_APPS: AppId[] = ['safari', 'music', 'calculator', 'snake'];
+/** Apps without Genesys relevance; hidden via Einstellungen → Anzeige when a demo should stay serious. */
+export const FUN_APPS: AppId[] = ['safari', 'maps', 'weather', 'calendar', 'clock', 'camera', 'notes', 'music', 'calculator', 'snake', 'game2048'];
 export type SheetName = 'help' | 'audio' | 'injection' | null;
 
 export interface Banner {

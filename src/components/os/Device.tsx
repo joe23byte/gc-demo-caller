@@ -19,6 +19,13 @@ import { SafariApp } from '../apps/SafariApp';
 import { MusicApp, MusicArt } from '../apps/MusicApp';
 import { CalculatorApp } from '../apps/CalculatorApp';
 import { SnakeApp } from '../apps/SnakeApp';
+import { WeatherApp } from '../apps/WeatherApp';
+import { CameraApp } from '../apps/CameraApp';
+import { Game2048App } from '../apps/Game2048App';
+import { NotesApp } from '../apps/NotesApp';
+import { CalendarApp } from '../apps/CalendarApp';
+import { ClockApp } from '../apps/ClockApp';
+import { MapsApp } from '../apps/MapsApp';
 import { music } from '../../lib/music';
 
 /** Apps with a dark or coloured top area get a light status bar; 'auto' follows the colour scheme. */
@@ -31,9 +38,16 @@ const APP_TONE: Record<AppId, 'light' | 'dark' | 'auto'> = {
   app: 'light',
   settings: 'auto',
   safari: 'auto',
+  maps: 'dark',
+  weather: 'light',
+  calendar: 'auto',
+  clock: 'light',
+  camera: 'light',
+  notes: 'auto',
   music: 'light',
   calculator: 'light',
-  snake: 'light'
+  snake: 'light',
+  game2048: 'dark'
 };
 
 function useTone(): 'light' | 'dark' | 'auto' {
@@ -137,7 +151,7 @@ function BannerView() {
 function HomeIndicator() {
   const os = useStore(osStore);
   const { call } = useStore(phone.store);
-  const tone = call && os.callExpanded ? 'light' : 'auto';
+  const tone = call && os.callExpanded ? 'light' : os.foreground ? APP_TONE[os.foreground] : 'auto';
   const drag = useRef<{ id: number; y: number; t: number; lastY: number; lastT: number; moved: boolean } | null>(null);
   const active = !!os.foreground || (!!call && os.callExpanded);
 
@@ -218,6 +232,20 @@ function AppContent({ app }: { app: AppId }) {
       return <CalculatorApp />;
     case 'snake':
       return <SnakeApp />;
+    case 'weather':
+      return <WeatherApp />;
+    case 'camera':
+      return <CameraApp />;
+    case 'game2048':
+      return <Game2048App />;
+    case 'notes':
+      return <NotesApp />;
+    case 'calendar':
+      return <CalendarApp />;
+    case 'clock':
+      return <ClockApp />;
+    case 'maps':
+      return <MapsApp />;
   }
 }
 

@@ -31,7 +31,7 @@ Ein iPhone-Simulator für Genesys-Cloud-Demos: Er zeigt die komplette Kundenpers
 
 **iPhone-Simulator**
 
-- Home-Bildschirm mit Status-Widget, App-Icons, Badges für ungelesene Nachrichten, Dock, Dynamic Island, Statusleiste und vier Hintergrundbildern.
+- Home-Bildschirm mit Status-Widget, App-Icons, Badges für ungelesene Nachrichten, Dock, Dynamic Island, Statusleiste und vier Hintergrundbildern. Zwei Seiten, zwischen denen man seitlich wischt (Maus ziehen, Trackpad oder Seitenpunkte).
 - Apps öffnen sich mit der iOS-Zoom-Animation aus dem Icon und schrumpfen beim Verlassen zurück ins Icon.
 - Zum Home-Bildschirm (es gibt keinen Home-Button):
   - den Home-Balken unten nach oben wischen (die App folgt dem Finger bzw. der Maus) oder antippen,
@@ -49,12 +49,21 @@ Ein iPhone-Simulator für Genesys-Cloud-Demos: Er zeigt die komplette Kundenpers
 
 **Kunden-App** – Name, Icon (Logo-Upload oder Kürzel), Farbe, Slogan und Service-Nummer frei wählbar; Vorlagen für AOK, Barmer, TK und DAK. Die App bietet Chat (Bot), Anruf bei der Service-Nummer und Nachricht per E-Mail.
 
-**Spaß-Apps** (zum Auflockern, unter Einstellungen → Anzeige & Hintergrund ausblendbar):
+**Zusatz-Apps** (zum Auflockern, unter Einstellungen → Anzeige & Hintergrund → „Zusatz-Apps anzeigen“ ausblendbar):
 
 - **Safari:** simulierte Website der Marke mit Web-Chat-Button (gleiche Unterhaltung wie in der Kunden-App) und Anruf-Button; Suchbegriffe gehen an Wikipedia. Fremde Seiten werden eingebettet, soweit sie das erlauben – die meisten großen Websites verbieten es, dafür gibt es „Extern öffnen“.
 - **Musik:** vier live per WebAudio synthetisierte „Warteschleifen-Hits“ (keine Audiodateien, keine Lizenzen), läuft im Hintergrund weiter und pausiert automatisch bei einem Anruf.
 - **Rechner:** iOS-Rechner mit Punkt-vor-Strich, Prozent und Tastaturbedienung.
 - **Snake:** im Game-Boy-Look, Steuerung per Wischen, Steuerkreuz oder Pfeiltasten, Rekord bleibt gespeichert.
+- **2048:** Steuerung per Wischen oder Pfeiltasten, Rekord bleibt gespeichert.
+- **Karten:** Google Maps (Einbettung ohne API-Schlüssel) mit Suche, Schnellsuchen für Geschäftsstelle der Marke, Apotheke, Arzt, Krankenhaus und Café (bezogen auf den zuletzt gesuchten Ort) und „Mein Standort“.
+- **Wetter:** echte Daten des Deutschen Wetterdienstes über die freie [Bright Sky API](https://brightsky.dev) – aktuelle Werte, Stundenvorhersage und bis zu 10 Tage; Ort aus einer Liste deutscher Städte oder per Standort.
+- **Kalender:** Monatsansicht mit Terminen (einige Demo-Termine sind vorbelegt), Termine anlegen und löschen; wird im Browser gespeichert.
+- **Uhr:** Weltuhr, Stoppuhr mit Runden und Timer mit Drehrädern; der Timer läuft im Hintergrund weiter und meldet sich per Banner.
+- **Kamera:** echtes Kamerabild (Front/Rück), Zoom, Blitz-Effekt, Auslöser; Fotos bleiben nur im Speicher und können heruntergeladen werden.
+- **Notizen:** Notizen anlegen, durchsuchen und löschen; werden im Browser gespeichert.
+
+Kamera, „Mein Standort“ (Karten, Wetter) fragen beim ersten Benutzen nach der Browser-Berechtigung.
 
 **Einstellungs-App** – alle Einstellungen zentral: Kundenprofil (Name, Telefonnummer, E-Mail, die an Genesys Cloud übergeben werden), Genesys Cloud (Profile, Caller- und Agent-Anmeldung), Telefon, Social Media & Chat, Mail, Kunden-App, Anzeige & Hintergrund, Datenschutz, Diagnose, Hilfe.
 

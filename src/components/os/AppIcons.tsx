@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { AppId } from '../../lib/os';
 import type { BrandConfig } from '../../lib/storage';
-import { initials } from '../ui';
+import { initials, useNow } from '../ui';
 
 const isEmoji = (s: string) => /\p{Extended_Pictographic}/u.test(s);
 
@@ -132,9 +132,100 @@ export function AppIconArt({ app, brand, size = 60, style }: { app: AppId; brand
           </svg>
         </div>
       );
+    case 'maps':
+      return (
+        <div className="app-art art-maps" style={box}>
+          <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+            <path d="M0 15.5L24 8.5V12L0 19z" fill="#f5d36b" />
+            <path d="M13.5 0h3.2L11 24H7.8z" fill="#fff" opacity={0.95} />
+            <path d="M0 4.5c5 1.5 7 4.5 9 9" stroke="#8fd3ff" strokeWidth={2.4} fill="none" />
+            <circle cx={16.5} cy={14.5} r={3.4} fill="#fff" />
+            <path d="M18.6 12.4l-4.9 1.9 2 .6.6 2z" fill="#1a7cf5" />
+          </svg>
+        </div>
+      );
+    case 'weather':
+      return (
+        <div className="app-art art-weather" style={box}>
+          <svg viewBox="0 0 24 24" width={size * 0.78} height={size * 0.78} aria-hidden="true">
+            <circle cx={9} cy={9} r={4.6} fill="#ffd60a" />
+            <path d="M8.5 19.5h9a3.6 3.6 0 0 0 .4-7.2 5 5 0 0 0-9.5 1.4 2.9 2.9 0 0 0 .1 5.8z" fill="#fff" />
+          </svg>
+        </div>
+      );
+    case 'calendar':
+      return <CalendarIconArt box={box} size={size} />;
+    case 'clock':
+      return <ClockIconArt box={box} size={size} />;
+    case 'camera':
+      return (
+        <div className="app-art art-camera" style={box}>
+          <svg viewBox="0 0 24 24" width={size * 0.72} height={size * 0.72} aria-hidden="true">
+            <path d="M4.5 7.5h3l1.6-2.2h5.8l1.6 2.2h3a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z" fill="#2c2c2e" />
+            <circle cx={12} cy={13.2} r={4.2} fill="#48484a" stroke="#1c1c1e" strokeWidth={1.2} />
+            <circle cx={12} cy={13.2} r={2.1} fill="#0a2a4a" />
+            <circle cx={11.2} cy={12.4} r={0.6} fill="#9ad0ff" />
+            <circle cx={18} cy={9.6} r={0.7} fill="#ffd60a" />
+          </svg>
+        </div>
+      );
+    case 'notes':
+      return (
+        <div className="app-art art-notes" style={box}>
+          <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+            <rect x={0} y={0} width={24} height={6.5} fill="#ffd52e" />
+            <path d="M0 6.5h24" stroke="#e8b923" strokeWidth={0.6} />
+            {[10.5, 14, 17.5, 21].map((y) => (
+              <path key={y} d={`M3 ${y}h18`} stroke="#d6d6db" strokeWidth={0.6} />
+            ))}
+            {[3.5, 7, 10.5, 14, 17.5, 21].map((x) => (
+              <circle key={x} cx={x} cy={3.3} r={0.55} fill="#c9a20f" />
+            ))}
+          </svg>
+        </div>
+      );
+    case 'game2048':
+      return (
+        <div className="app-art art-2048" style={box}>
+          <span style={{ fontSize: size * 0.3 }}>2048</span>
+        </div>
+      );
     case 'app':
       return <BrandArt brand={brand} size={size} style={style} />;
   }
+}
+
+function CalendarIconArt({ box, size }: { box: CSSProperties; size: number }) {
+  const now = new Date(useNow(60_000));
+  return (
+    <div className="app-art art-calendar" style={box}>
+      <span className="cal-icon-day" style={{ fontSize: size * 0.17 }}>
+        {now.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '').toUpperCase()}
+      </span>
+      <span className="cal-icon-date" style={{ fontSize: size * 0.5 }}>
+        {now.getDate()}
+      </span>
+    </div>
+  );
+}
+
+function ClockIconArt({ box, size }: { box: CSSProperties; size: number }) {
+  const now = new Date(useNow(20_000));
+  const h = (now.getHours() % 12) * 30 + now.getMinutes() * 0.5;
+  const m = now.getMinutes() * 6;
+  return (
+    <div className="app-art art-clock" style={box}>
+      <svg viewBox="0 0 24 24" width={size * 0.86} height={size * 0.86} aria-hidden="true">
+        <circle cx={12} cy={12} r={11} fill="#fff" />
+        {Array.from({ length: 12 }, (_, i) => (
+          <path key={i} d="M12 2.2v1.6" stroke="#000" strokeWidth={i % 3 === 0 ? 0.9 : 0.5} transform={`rotate(${i * 30} 12 12)`} />
+        ))}
+        <path d="M12 12V6.8" stroke="#000" strokeWidth={1.4} strokeLinecap="round" transform={`rotate(${h} 12 12)`} />
+        <path d="M12 12V3.9" stroke="#000" strokeWidth={1} strokeLinecap="round" transform={`rotate(${m} 12 12)`} />
+        <circle cx={12} cy={12} r={0.9} fill="#ff9f0a" />
+      </svg>
+    </div>
+  );
 }
 
 export function BrandArt({ brand, size = 60, style, round }: { brand: BrandConfig; size?: number; style?: CSSProperties; round?: boolean }) {
