@@ -10,7 +10,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: mediastream:; font-src 'self' data:; connect-src 'self' https://*.mypurecloud.com https://*.mypurecloud.com.au https://*.mypurecloud.jp https://*.mypurecloud.de https://*.mypurecloud.ie https://*.pure.cloud https://*.us-gov-pure.cloud https://*.eusc-pure.cloud wss://*.mypurecloud.com wss://*.mypurecloud.com.au wss://*.mypurecloud.jp wss://*.mypurecloud.de wss://*.mypurecloud.ie wss://*.pure.cloud wss://*.us-gov-pure.cloud wss://*.eusc-pure.cloud; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: mediastream:; frame-src https:; font-src 'self' data:; connect-src 'self' https://*.mypurecloud.com https://*.mypurecloud.com.au https://*.mypurecloud.jp https://*.mypurecloud.de https://*.mypurecloud.ie https://*.pure.cloud https://*.us-gov-pure.cloud https://*.eusc-pure.cloud wss://*.mypurecloud.com wss://*.mypurecloud.com.au wss://*.mypurecloud.jp wss://*.mypurecloud.de wss://*.mypurecloud.ie wss://*.pure.cloud wss://*.us-gov-pure.cloud wss://*.eusc-pure.cloud; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
         },
         { "key": "Permissions-Policy", "value": "microphone=(self), speaker-selection=(self), camera=(), geolocation=(), payment=(), usb=()" },
         { "key": "Referrer-Policy", "value": "no-referrer" },

@@ -15,6 +15,11 @@ import { ChatApp } from '../apps/ChatApp';
 import { CustomApp } from '../apps/CustomApp';
 import { MailApp } from '../apps/MailApp';
 import { SettingsApp } from '../apps/SettingsApp';
+import { SafariApp } from '../apps/SafariApp';
+import { MusicApp, MusicArt } from '../apps/MusicApp';
+import { CalculatorApp } from '../apps/CalculatorApp';
+import { SnakeApp } from '../apps/SnakeApp';
+import { music } from '../../lib/music';
 
 /** Apps with a dark or coloured top area get a light status bar; 'auto' follows the colour scheme. */
 const APP_TONE: Record<AppId, 'light' | 'dark' | 'auto'> = {
@@ -24,7 +29,11 @@ const APP_TONE: Record<AppId, 'light' | 'dark' | 'auto'> = {
   messenger: 'auto',
   mail: 'auto',
   app: 'light',
-  settings: 'auto'
+  settings: 'auto',
+  safari: 'auto',
+  music: 'light',
+  calculator: 'light',
+  snake: 'light'
 };
 
 function useTone(): 'light' | 'dark' | 'auto' {
@@ -53,12 +62,27 @@ function StatusBar() {
 
 function DynamicIsland() {
   const { call } = useStore(phone.store);
-  const { callExpanded } = useStore(osStore);
+  const { callExpanded, foreground } = useStore(osStore);
+  const tune = useStore(music.store);
   const active = !!call && !callExpanded;
   const now = useNow(1000, active);
   const ended = call?.phase === 'ended';
   const seconds = call?.connectedAt ? Math.floor(((call.endedAt ?? now) - call.connectedAt) / 1000) : 0;
   const label = !call ? '' : ended ? 'Beendet' : call.connectedAt ? formatDuration(seconds) : 'Wählt …';
+  if (!call && tune.playing && foreground !== 'music') {
+    return (
+      <button className="island expanded music" onClick={() => openApp('music')} aria-label="Musik läuft. Öffnen">
+        <span className="island-left">
+          <MusicArt size={22} />
+        </span>
+        <span className="island-wave">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <i key={i} style={{ animationDelay: `${i * 0.13}s` }} />
+          ))}
+        </span>
+      </button>
+    );
+  }
   return (
     <button
       className={`island${active ? ' expanded' : ''}${ended ? ' ended' : ''}`}
@@ -117,7 +141,7 @@ function HomeIndicator() {
   const drag = useRef<{ id: number; y: number; t: number; lastY: number; lastT: number; moved: boolean } | null>(null);
   const active = !!os.foreground || (!!call && os.callExpanded);
 
-  if (!active) return <div className="home-zone idle" aria-hidden="true"><span className="home-bar" /></div>;
+  if (!active) return null;
 
   return (
     <div
@@ -186,6 +210,14 @@ function AppContent({ app }: { app: AppId }) {
       return <MailApp />;
     case 'settings':
       return <SettingsApp />;
+    case 'safari':
+      return <SafariApp />;
+    case 'music':
+      return <MusicApp />;
+    case 'calculator':
+      return <CalculatorApp />;
+    case 'snake':
+      return <SnakeApp />;
   }
 }
 
@@ -215,7 +247,10 @@ function CallLayer() {
 
   useEffect(() => {
     const id = call?.localId ?? null;
-    if (id && id !== lastCall.current) osStore.set({ callExpanded: true, callAnim: 'new', sheet: null });
+    if (id && id !== lastCall.current) {
+      music.pause();
+      osStore.set({ callExpanded: true, callAnim: 'new', sheet: null });
+    }
     if (!id && osStore.get().callExpanded) osStore.set({ callExpanded: false });
     lastCall.current = id;
   }, [call?.localId]);

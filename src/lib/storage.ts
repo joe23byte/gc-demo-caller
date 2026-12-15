@@ -105,6 +105,7 @@ export interface AppSettings {
   persona: Persona;
   wallpaper: Wallpaper;
   notifications: boolean;
+  funApps: boolean;
 }
 
 export interface Favorite {
@@ -225,7 +226,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   selectedCallerId: '',
   persona: { firstName: 'Toni', lastName: 'Bauer', phone: '', email: 'toni.bauer@example.com', customerId: '' },
   wallpaper: 'aurora',
-  notifications: true
+  notifications: true,
+  funApps: true
 };
 
 /** Fields that older versions stored per profile. */

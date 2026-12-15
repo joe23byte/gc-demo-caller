@@ -617,6 +617,15 @@ function DisplayPage() {
       </div>
       <div className="group-header">Home-Bildschirm</div>
       <div className="group">
+        <div className="field">
+          <span className="field-label" style={{ flex: 1, width: 'auto' }}>
+            Spaß-Apps anzeigen
+          </span>
+          <Switch on={settings.funApps} label="Spaß-Apps anzeigen" onChange={(v) => updateSettings({ funApps: v })} />
+        </div>
+      </div>
+      <div className="group-footer">Safari, Musik, Rechner und Snake – zum Auflockern. Für ernste Demos ausblenden.</div>
+      <div className="group">
         <div className="row" style={{ display: 'block', fontSize: 15, lineHeight: 1.45 }}>
           Zurück zum Home-Bildschirm:
           <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>

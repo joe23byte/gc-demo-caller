@@ -70,6 +70,68 @@ export function AppIconArt({ app, brand, size = 60, style }: { app: AppId; brand
           </svg>
         </div>
       );
+    case 'safari':
+      return (
+        <div className="app-art art-safari" style={box}>
+          <svg viewBox="0 0 24 24" width={size * 0.84} height={size * 0.84} aria-hidden="true">
+            <circle cx={12} cy={12} r={10.2} fill="#168cf6" />
+            <circle cx={12} cy={9} r={8} fill="#2ec5fb" opacity={0.45} />
+            {Array.from({ length: 36 }, (_, i) => (
+              <path key={i} d={i % 9 === 0 ? 'M12 2.6v2' : 'M12 2.6v1'} stroke="#fff" strokeWidth={i % 9 === 0 ? 0.7 : 0.35} opacity={0.9} transform={`rotate(${i * 10} 12 12)`} />
+            ))}
+            <g transform="rotate(45 12 12)">
+              <path d="M12 4.6l1.6 7.4h-3.2z" fill="#ff3b30" />
+              <path d="M12 19.4l1.6-7.4h-3.2z" fill="#fff" />
+            </g>
+          </svg>
+        </div>
+      );
+    case 'music':
+      return (
+        <div className="app-art art-music" style={box}>
+          <svg viewBox="0 0 24 24" width={size * 0.56} height={size * 0.56} fill="#fff" aria-hidden="true">
+            <path d="M9 17.2V6.6c0-.5.3-.9.8-1l8.4-2c.6-.1 1.2.3 1.2 1v11.3" fill="none" stroke="#fff" strokeWidth={1.8} strokeLinejoin="round" />
+            <ellipse cx={6.6} cy={17.6} rx={2.9} ry={2.4} />
+            <ellipse cx={17} cy={15.9} rx={2.9} ry={2.4} />
+          </svg>
+        </div>
+      );
+    case 'calculator':
+      return (
+        <div className="app-art art-calculator" style={box}>
+          <svg viewBox="0 0 24 24" width={size * 0.7} height={size * 0.7} aria-hidden="true">
+            {[0, 1, 2, 3].map((row) =>
+              [0, 1, 2, 3].map((col) => (
+                <circle key={`${row}-${col}`} cx={4.5 + col * 5} cy={4.5 + row * 5} r={2.05} fill={col === 3 ? '#ff9f0a' : row === 0 ? '#a5a5a5' : '#505050'} />
+              ))
+            )}
+          </svg>
+        </div>
+      );
+    case 'snake':
+      return (
+        <div className="app-art art-snake" style={box}>
+          <svg viewBox="0 0 12 12" width={size * 0.66} height={size * 0.66} shapeRendering="crispEdges" aria-hidden="true">
+            {[
+              [2, 3],
+              [3, 3],
+              [4, 3],
+              [5, 3],
+              [5, 4],
+              [5, 5],
+              [5, 6],
+              [6, 6],
+              [7, 6],
+              [8, 6],
+              [8, 7],
+              [8, 8]
+            ].map(([x, y], i) => (
+              <rect key={i} x={x} y={y} width={1} height={1} fill={i % 2 ? '#306230' : '#0f380f'} />
+            ))}
+            <rect x={2} y={8} width={1} height={1} fill="#0f380f" />
+          </svg>
+        </div>
+      );
     case 'app':
       return <BrandArt brand={brand} size={size} style={style} />;
   }

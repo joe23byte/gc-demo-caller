@@ -1,5 +1,5 @@
 import { useStore } from '../../lib/store';
-import { osStore, openApp, type AppId } from '../../lib/os';
+import { osStore, openApp, FUN_APPS, type AppId } from '../../lib/os';
 import { profilesStore, settingsStore, authStore, activeProfile } from '../../lib/controller';
 import { phone, WEBRTC_STATION_TYPE } from '../../lib/phone';
 import { messaging } from '../../lib/messaging';
@@ -8,7 +8,7 @@ import { osDom } from '../../lib/os';
 import { CHANNEL_IDS } from '../../lib/storage';
 import { AppIconArt, BrandArt } from './AppIcons';
 
-const GRID: AppId[] = ['app', 'instagram', 'messenger'];
+const GRID: AppId[] = ['app', 'instagram', 'messenger', 'safari', 'music', 'calculator', 'snake'];
 const DOCK: AppId[] = ['phone', 'whatsapp', 'mail', 'settings'];
 
 export const APP_LABELS: Record<Exclude<AppId, 'app'>, string> = {
@@ -17,7 +17,11 @@ export const APP_LABELS: Record<Exclude<AppId, 'app'>, string> = {
   instagram: 'Instagram',
   messenger: 'Messenger',
   mail: 'Mail',
-  settings: 'Einstellungen'
+  settings: 'Einstellungen',
+  safari: 'Safari',
+  music: 'Musik',
+  calculator: 'Rechner',
+  snake: 'Snake'
 };
 
 export function appLabel(app: AppId): string {
@@ -40,9 +44,10 @@ function useBadges(): Partial<Record<AppId, number>> {
 
 function useVisibleApps() {
   useStore(profilesStore);
-  useStore(settingsStore);
+  const settings = useStore(settingsStore);
   const profile = activeProfile();
   const visible = (app: AppId) => {
+    if (FUN_APPS.includes(app)) return settings.funApps;
     if ((CHANNEL_IDS as string[]).includes(app)) return profile.messaging.channels[app as (typeof CHANNEL_IDS)[number]].enabled;
     if (app === 'mail') return profile.email.enabled;
     return true;

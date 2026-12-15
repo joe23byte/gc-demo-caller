@@ -49,6 +49,13 @@ Ein iPhone-Simulator für Genesys-Cloud-Demos: Er zeigt die komplette Kundenpers
 
 **Kunden-App** – Name, Icon (Logo-Upload oder Kürzel), Farbe, Slogan und Service-Nummer frei wählbar; Vorlagen für AOK, Barmer, TK und DAK. Die App bietet Chat (Bot), Anruf bei der Service-Nummer und Nachricht per E-Mail.
 
+**Spaß-Apps** (zum Auflockern, unter Einstellungen → Anzeige & Hintergrund ausblendbar):
+
+- **Safari:** simulierte Website der Marke mit Web-Chat-Button (gleiche Unterhaltung wie in der Kunden-App) und Anruf-Button; Suchbegriffe gehen an Wikipedia. Fremde Seiten werden eingebettet, soweit sie das erlauben – die meisten großen Websites verbieten es, dafür gibt es „Extern öffnen“.
+- **Musik:** vier live per WebAudio synthetisierte „Warteschleifen-Hits“ (keine Audiodateien, keine Lizenzen), läuft im Hintergrund weiter und pausiert automatisch bei einem Anruf.
+- **Rechner:** iOS-Rechner mit Punkt-vor-Strich, Prozent und Tastaturbedienung.
+- **Snake:** im Game-Boy-Look, Steuerung per Wischen, Steuerkreuz oder Pfeiltasten, Rekord bleibt gespeichert.
+
 **Einstellungs-App** – alle Einstellungen zentral: Kundenprofil (Name, Telefonnummer, E-Mail, die an Genesys Cloud übergeben werden), Genesys Cloud (Profile, Caller- und Agent-Anmeldung), Telefon, Social Media & Chat, Mail, Kunden-App, Anzeige & Hintergrund, Datenschutz, Diagnose, Hilfe.
 
 **Telefon**

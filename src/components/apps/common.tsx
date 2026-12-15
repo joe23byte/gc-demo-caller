@@ -108,9 +108,9 @@ export function ActionSheet({ title, message, actions, onClose }: { title?: stri
 
 /* ---------------- Glyphs ---------------- */
 
-type GlyphProps = SVGProps<SVGSVGElement> & { size?: number };
+export type GlyphProps = SVGProps<SVGSVGElement> & { size?: number };
 
-function G({ size = 24, children, ...rest }: GlyphProps & { children: ReactNode }) {
+export function G({ size = 24, children, ...rest }: GlyphProps & { children: ReactNode }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...rest}>
       {children}
