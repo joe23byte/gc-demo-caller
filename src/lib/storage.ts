@@ -35,15 +35,27 @@ export interface MessagingConfig {
   channels: Record<ChannelId, MessagingChannelConfig>;
 }
 
-/** Inbound emails are created as third-party email interactions in the agent organization. */
+/** Where the customer writes to: an address of an inbound email route in Genesys Cloud. */
 export interface EmailConfig {
   enabled: boolean;
   toAddress: string;
   toName: string;
-  routeBy: 'queue' | 'flow';
-  queueId: string;
-  flowId: string;
-  provider: string;
+}
+
+export type MailSecurity = 'ssl' | 'starttls';
+
+/** The simulated customer's real mailbox, used via SMTP/IMAP through the app's own server function. */
+export interface MailAccount {
+  address: string;
+  /** Login name; empty = address. */
+  username: string;
+  password: string;
+  imapHost: string;
+  imapPort: number;
+  imapSecurity: MailSecurity;
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecurity: MailSecurity;
 }
 
 /** Branding of the simulated customer app and of the business accounts in WhatsApp, Instagram and Messenger. */
@@ -106,6 +118,7 @@ export interface AppSettings {
   wallpaper: Wallpaper;
   notifications: boolean;
   funApps: boolean;
+  mailAccount: MailAccount;
 }
 
 export interface Favorite {
@@ -191,7 +204,7 @@ export function createProfile(name = 'Demo-Profil'): ConnectionProfile {
     agent: { enabled: false, region: DEFAULT_REGION, clientId: '', organizationId: '' },
     brand: { ...DEFAULT_BRAND },
     messaging: { region: DEFAULT_REGION, deploymentId: '', autoStart: false, channels: defaultChannels() },
-    email: { enabled: true, toAddress: '', toName: '', routeBy: 'queue', queueId: '', flowId: '', provider: 'Demo Phone' }
+    email: { enabled: true, toAddress: '', toName: '' }
   };
 }
 
@@ -206,7 +219,7 @@ function completeProfile(p: Partial<ConnectionProfile>): ConnectionProfile {
     agent: { ...base.agent, ...p.agent },
     brand: { ...base.brand, ...p.brand },
     messaging: { ...base.messaging, ...p.messaging, channels },
-    email: { ...base.email, ...p.email }
+    email: { enabled: p.email?.enabled ?? base.email.enabled, toAddress: p.email?.toAddress ?? '', toName: p.email?.toName ?? '' }
   } as ConnectionProfile;
 }
 
@@ -227,7 +240,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   persona: { firstName: 'Toni', lastName: 'Bauer', phone: '', email: 'toni.bauer@example.com', customerId: '' },
   wallpaper: 'aurora',
   notifications: true,
-  funApps: true
+  funApps: true,
+  mailAccount: { address: '', username: '', password: '', imapHost: '', imapPort: 993, imapSecurity: 'ssl', smtpHost: '', smtpPort: 465, smtpSecurity: 'ssl' }
 };
 
 /** Fields that older versions stored per profile. */
@@ -262,7 +276,7 @@ function migrateCallerIds(activeProfileId: string): Pick<AppSettings, 'callerIds
 
 export function loadSettings(): AppSettings {
   const { personaName: _p, ...stored } = read<Partial<AppSettings> & { personaName?: string }>(KEYS.settings, {});
-  const settings: AppSettings = { ...DEFAULT_SETTINGS, ...stored, persona: { ...DEFAULT_SETTINGS.persona, ...stored.persona } };
+  const settings: AppSettings = { ...DEFAULT_SETTINGS, ...stored, persona: { ...DEFAULT_SETTINGS.persona, ...stored.persona }, mailAccount: { ...DEFAULT_SETTINGS.mailAccount, ...stored.mailAccount } };
   if (!WALLPAPERS.includes(settings.wallpaper)) settings.wallpaper = DEFAULT_SETTINGS.wallpaper;
   if (!Array.isArray(stored.callerIds)) Object.assign(settings, migrateCallerIds(settings.activeProfileId));
   if (!settings.callerIds.some((c) => c.id === settings.selectedCallerId)) settings.selectedCallerId = '';
@@ -288,7 +302,7 @@ export const saveHistory = (history: CallHistoryEntry[]) => write(KEYS.history, 
 /* ---------- Chats and mails of the simulated apps (local demo transcripts, no secrets) ---------- */
 
 export const chatKey = (profileId: string, channel: ChannelId) => `gdc.chat.v1.${profileId}.${channel}`;
-export const mailKey = (profileId: string) => `gdc.mail.v1.${profileId}`;
+export const mailKey = (address: string) => `gdc.mail.v2.${address.toLowerCase()}`;
 export { read as readJson, write as writeJson };
 
 export function removeKeysWithPrefix(prefix: string) {

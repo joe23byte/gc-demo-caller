@@ -11,7 +11,7 @@ function useBackgroundServices() {
     const sync = () => {
       const profile = activeProfile();
       messaging.sync({ profile, persona: settingsStore.get().persona });
-      mailbox.load(profile.id);
+      mailbox.load(settingsStore.get().mailAccount.address);
     };
     sync();
     const unsubscribe = [profilesStore.subscribe(sync), settingsStore.subscribe(sync)];

@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
@@ -21,8 +21,34 @@ const webrtcSdkBundle = fileURLToPath(
   new URL('./node_modules/genesys-cloud-webrtc-sdk/dist/es/index.bundle.js', import.meta.url)
 );
 
+/** Serves the Vercel function `api/mail.ts` during `vite dev`. */
+function mailApi(): Plugin {
+  return {
+    name: 'mail-api',
+    configureServer(server) {
+      server.middlewares.use('/api/mail', (req, res) => {
+        let raw = '';
+        req.on('data', (chunk: Buffer) => (raw += chunk.toString()));
+        req.on('end', async () => {
+          const { handleMail } = (await server.ssrLoadModule('/server/mail.ts')) as typeof import('./server/mail');
+          let body: unknown = null;
+          try {
+            body = JSON.parse(raw);
+          } catch {
+            /* handled by handleMail */
+          }
+          const result = req.method === 'POST' ? await handleMail(body) : { status: 405, body: { error: 'POST erwartet' } };
+          res.statusCode = result.status;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify(result.body));
+        });
+      });
+    }
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), mailApi()],
   resolve: {
     alias: [
       // The WebRTC SDK ships a pre-bundled ES build that already contains the Node polyfills

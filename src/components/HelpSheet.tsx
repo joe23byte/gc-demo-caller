@@ -57,7 +57,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
           </p>
           <p>
             <span className="tag opt">Optional</span>
-            <b>Agent-Organisation</b>: zweiter OAuth-Client, damit die App beim Rollenwechsel das Mikrofon des Agenten stummschalten und E-Mails anlegen kann.
+            <b>Agent-Organisation</b>: zweiter OAuth-Client, damit die App beim Rollenwechsel das Mikrofon des Agenten stummschalten kann.
           </p>
           <h4>Checkliste</h4>
           <ol>
@@ -146,23 +146,18 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
         <h3 ref={section('mail')}>Mail</h3>
         <div className="card">
           <p>
-            Die Mail-App legt beim Senden über die angemeldete <b>Agent-Organisation</b> eine eingehende E-Mail-Interaktion an (<code>POST /api/v2/conversations/emails</code>, Richtung INBOUND,
-            Third-Party-Provider). Es wird nichts per SMTP verschickt. Antworten aus dem Agent Desktop ruft die App alle 6 s über{' '}
-            <code>GET /api/v2/conversations/emails/&#123;id&#125;/messages</code> ab und zeigt sie im Eingang.
+            Die Mail-App ist ein echtes Postfach: Sie sendet per <b>SMTP</b> an eine E-Mail-Route in Genesys Cloud und ruft Antworten aus dem Agent Desktop per <b>IMAP</b> ab. Weil Browser kein
+            SMTP/IMAP können, läuft beides über die Serverfunktion <code>/api/mail</code> dieser App, die nichts speichert.
           </p>
           <ol>
-            <li>Agent-Organisation anmelden (Einstellungen → Genesys Cloud → Agent-Anmeldung verwenden).</li>
+            <li>In Genesys Cloud unter Admin › Routing › E-Mail eine Domain mit Route (z. B. <code>service@…</code>) auf eine Queue oder einen Inbound-Email-Flow anlegen.</li>
             <li>
-              Dem Agenten die Berechtigung <b>Conversation › Email › Create</b> geben; der OAuth-Client braucht den Scope <code>conversations</code>.
+              Unter <b>Einstellungen → Mail</b> ein Demo-Postfach eintragen (Adresse, Passwort, <b>Server ermitteln</b>, <b>Verbindung testen</b>). Gmail braucht ein App-Passwort; Outlook.com/Microsoft
+              365 gehen nicht.
             </li>
-            <li>
-              Unter <b>Einstellungen → Mail</b> eine <b>Queue-ID</b> (direkt in die Queue) oder die ID eines <b>Inbound Email Flows</b> eintragen, dazu die Empfängeradresse.
-            </li>
+            <li>Als Empfänger die Adresse der Genesys-Route eintragen.</li>
           </ol>
-          <p className="muted">
-            Absender ist die E-Mail-Adresse aus dem Kundenprofil. Eine Antwort des Kunden auf eine Agenten-Mail erzeugt eine neue Interaktion (die API kann keinen Kundentext an eine bestehende
-            Konversation anhängen).
-          </p>
+          <p className="muted">Antworten des Kunden werden als Antwort markiert, damit Genesys Cloud sie der bestehenden Unterhaltung zuordnet. Spam landet im Postfach „Werbung“.</p>
         </div>
 
         <h3 ref={section('oauth')}>OAuth-Client der Caller-Organisation</h3>
@@ -445,12 +440,12 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
                 <td>Deployment-ID und Region prüfen; im Deployment die Domain dieser App erlauben. Ist die App in einem zweiten Tab offen, übernimmt „Erneut verbinden“ die Chats.</td>
               </tr>
               <tr>
-                <td>Mail: HTTP 403</td>
-                <td>Berechtigung „Conversation › Email › Create“ für den Agenten bzw. Scope „conversations“ am Agent-OAuth-Client fehlt.</td>
+                <td>Mail: Anmeldung abgelehnt</td>
+                <td>Benutzername/Passwort prüfen; Gmail braucht ein App-Passwort, GMX/Web.de eine Freischaltung von IMAP/SMTP.</td>
               </tr>
               <tr>
                 <td>Mail: keine Antwort im Eingang</td>
-                <td>Antworten werden nur für E-Mails abgeholt, die diese App gesendet hat (4 h lang). Der angemeldete Agent muss die Interaktion sehen dürfen.</td>
+                <td>Postfach „Werbung“ (Spam) prüfen. Kam die Mail in Genesys nicht an, muss die Empfängeradresse exakt einer E-Mail-Route entsprechen.</td>
               </tr>
               <tr>
                 <td>Agent-Mikrofon reagiert nicht</td>

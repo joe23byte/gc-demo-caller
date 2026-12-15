@@ -1,12 +1,12 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useStore } from '../../lib/store';
 import { REGIONS } from '../../lib/regions';
 import { phone, WEBRTC_STATION_TYPE } from '../../lib/phone';
 import { messaging, CHANNEL_LABELS, type ConnectionStatus } from '../../lib/messaging';
-import { mailbox, mailBlocker } from '../../lib/email';
+import { mailbox, mailBlocker, accountBlocker, discoverMailServers, testMailAccount } from '../../lib/email';
 import { authStore, profilesStore, settingsStore, activeProfile, updateActiveProfile, updatePersona, updateSettings, personaName, showToast } from '../../lib/controller';
 import { openSheet } from '../../lib/os';
-import { CHANNEL_IDS, DEFAULT_BRAND, WALLPAPERS, type BrandConfig, type ChannelId, type Wallpaper } from '../../lib/storage';
+import { CHANNEL_IDS, DEFAULT_BRAND, WALLPAPERS, type BrandConfig, type ChannelId, type MailAccount, type MailSecurity, type Wallpaper } from '../../lib/storage';
 import { Switch, Collapsible, initials } from '../ui';
 import { InfoIcon, BugIcon, PersonIcon } from '../Icons';
 import { AppIconArt, BrandArt } from '../os/AppIcons';
@@ -348,12 +348,79 @@ function MessagingPage() {
 
 function MailPage() {
   useStore(profilesStore);
-  const auth = useStore(authStore);
+  const settings = useStore(settingsStore);
   const mail = useStore(mailbox.store);
   const profile = activeProfile();
   const e = profile.email;
+  const a = settings.mailAccount;
   const set = (patch: Partial<typeof e>) => updateActiveProfile({ email: patch });
+  const setAccount = (patch: Partial<MailAccount>) => settingsStore.set((s) => ({ ...s, mailAccount: { ...s.mailAccount, ...patch } }));
+  const [busy, setBusy] = useState<'discover' | 'test' | null>(null);
+  const [result, setResult] = useState<{ at: 'discover' | 'test'; kind: 'ok' | 'warn' | 'error'; text: string } | null>(null);
   const blocker = mailBlocker();
+
+  const setAddress = (address: string) =>
+    settingsStore.set((s) => {
+      const previous = s.mailAccount.address;
+      const email = s.persona.email.trim();
+      // Keep the customer's chat identity in line with the mailbox unless it was set deliberately.
+      const syncPersona = !email || email === previous || email.endsWith('@example.com');
+      return { ...s, mailAccount: { ...s.mailAccount, address }, persona: syncPersona && address.includes('@') ? { ...s.persona, email: address } : s.persona };
+    });
+
+  const discover = async () => {
+    setBusy('discover');
+    setResult(null);
+    try {
+      const d = await discoverMailServers(a.address);
+      setAccount({ username: d.username === a.address ? '' : d.username, imapHost: d.imapHost, imapPort: d.imapPort, imapSecurity: d.imapSecurity, smtpHost: d.smtpHost, smtpPort: d.smtpPort, smtpSecurity: d.smtpSecurity });
+      setResult(
+        d.source === 'guess'
+          ? { at: 'discover', kind: 'warn', text: `Keine Konfiguration gefunden – geschätzt: ${d.imapHost} und ${d.smtpHost}. Bitte mit den Angaben des Anbieters vergleichen und testen.` }
+          : { at: 'discover', kind: 'ok', text: `Server gefunden (${d.source === 'ispdb' ? 'Thunderbird-Datenbank' : d.source === 'mx' ? 'über den Mail-Hoster der Domain' : 'Autoconfig der Domain'}). Jetzt „Verbindung testen“.` }
+      );
+    } catch (error) {
+      setResult({ at: 'discover', kind: 'error', text: (error as Error).message });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const test = async () => {
+    setBusy('test');
+    setResult(null);
+    try {
+      const r = await testMailAccount(a);
+      if (!r.smtp && !r.imap) {
+        setResult({ at: 'test', kind: 'ok', text: `Verbindung steht: Senden (SMTP) und Abrufen (IMAP) funktionieren, ${r.inboxCount} E-Mails im Eingang.` });
+        mailbox.refresh();
+      } else setResult({ at: 'test', kind: 'error', text: [r.smtp, r.imap].filter(Boolean).join('\n') });
+    } catch (error) {
+      setResult({ at: 'test', kind: 'error', text: (error as Error).message });
+    } finally {
+      setBusy(null);
+    }
+  };
+  const resultNotice = (at: 'discover' | 'test') =>
+    result?.at === at && (
+      <div className={`notice ${result.kind === 'ok' ? 'success' : result.kind}`} style={{ whiteSpace: 'pre-line' }}>
+        {result.text}
+      </div>
+    );
+
+  const security = (value: MailSecurity, onChange: (v: MailSecurity) => void) => (
+    <div className="segmented" style={{ margin: 0, width: 190 }}>
+      <button className={value === 'ssl' ? 'active' : ''} onClick={() => onChange('ssl')}>
+        SSL/TLS
+      </button>
+      <button className={value === 'starttls' ? 'active' : ''} onClick={() => onChange('starttls')}>
+        STARTTLS
+      </button>
+    </div>
+  );
+  const port = (id: string, value: number, onChange: (v: number) => void) => (
+    <input id={id} inputMode="numeric" value={value || ''} onChange={(ev) => onChange(Number(ev.target.value.replace(/\D/g, '')) || 0)} />
+  );
 
   return (
     <SubPage title="Mail">
@@ -367,80 +434,105 @@ function MailPage() {
       </div>
       {e.enabled && (
         <>
-          {blocker && (
-            <div className="notice warn">
-              {blocker}
-              {!auth.agent && (
-                <div className="notice-actions">
-                  <button onClick={() => navPush(nav, 'genesys')}>Agent-Organisation öffnen</button>
-                </div>
-              )}
+          {blocker && <div className="notice warn">{blocker}</div>}
+
+          <div className="group-header">Postfach des Kunden</div>
+          <div className="group">
+            <div className="field">
+              <label htmlFor="m-address">E-Mail</label>
+              <input id="m-address" type="email" value={a.address} placeholder="kunde@beispiel.de" autoComplete="off" onChange={(ev) => setAddress(ev.target.value.trim())} />
             </div>
-          )}
+            <div className="field">
+              <label htmlFor="m-user">Benutzer</label>
+              <input id="m-user" value={a.username} placeholder={a.address || 'wie E-Mail'} autoComplete="off" spellCheck={false} onChange={(ev) => setAccount({ username: ev.target.value.trim() })} />
+            </div>
+            <div className="field">
+              <label htmlFor="m-pass">Passwort</label>
+              <input id="m-pass" type="password" value={a.password} placeholder="Passwort bzw. App-Passwort" autoComplete="new-password" onChange={(ev) => setAccount({ password: ev.target.value })} />
+            </div>
+            <button className="button-row" onClick={() => void discover()} disabled={busy !== null || !a.address.includes('@')}>
+              {busy === 'discover' ? 'Suche Server …' : 'Server ermitteln'}
+            </button>
+          </div>
+          {resultNotice('discover')}
+
+          <div className="group-header">Posteingang (IMAP)</div>
+          <div className="group">
+            <div className="field">
+              <label htmlFor="m-imap">Server</label>
+              <input id="m-imap" value={a.imapHost} placeholder="imap.beispiel.de" autoComplete="off" spellCheck={false} onChange={(ev) => setAccount({ imapHost: ev.target.value.trim() })} />
+            </div>
+            <div className="field">
+              <label htmlFor="m-imap-port">Port</label>
+              {port('m-imap-port', a.imapPort, (v) => setAccount({ imapPort: v }))}
+            </div>
+            <div className="field">
+              <span className="field-label">Sicherheit</span>
+              {security(a.imapSecurity, (v) => setAccount({ imapSecurity: v, imapPort: v === 'ssl' ? 993 : 143 }))}
+            </div>
+          </div>
+
+          <div className="group-header">Postausgang (SMTP)</div>
+          <div className="group">
+            <div className="field">
+              <label htmlFor="m-smtp">Server</label>
+              <input id="m-smtp" value={a.smtpHost} placeholder="smtp.beispiel.de" autoComplete="off" spellCheck={false} onChange={(ev) => setAccount({ smtpHost: ev.target.value.trim() })} />
+            </div>
+            <div className="field">
+              <label htmlFor="m-smtp-port">Port</label>
+              {port('m-smtp-port', a.smtpPort, (v) => setAccount({ smtpPort: v }))}
+            </div>
+            <div className="field">
+              <span className="field-label">Sicherheit</span>
+              {security(a.smtpSecurity, (v) => setAccount({ smtpSecurity: v, smtpPort: v === 'ssl' ? 465 : 587 }))}
+            </div>
+          </div>
+          <div className="group">
+            <button className="button-row" onClick={() => void test()} disabled={busy !== null || !!accountBlocker(a)}>
+              {busy === 'test' ? 'Teste Verbindung …' : 'Verbindung testen'}
+            </button>
+          </div>
+          {resultNotice('test')}
+          <div className="group-footer">
+            Funktioniert mit jedem Anbieter, der IMAP und SMTP mit Passwort erlaubt. Gmail: App-Passwort verwenden (Bestätigung in zwei Schritten nötig). GMX/Web.de: IMAP/SMTP im Postfach freischalten.
+            Outlook.com/Microsoft 365 erlauben keine Passwort-Anmeldung mehr. Das Passwort liegt nur in diesem Browser; zum Senden und Abrufen geht es per HTTPS an die Serverfunktion dieser App, die
+            nichts speichert. Am besten ein eigenes Demo-Postfach verwenden.
+          </div>
+
           <div className="group-header">Empfänger (Unternehmen)</div>
           <div className="group">
             <div className="field">
               <label htmlFor="e-to">Adresse</label>
-              <input id="e-to" type="email" value={e.toAddress} placeholder="service@example.com" onChange={(ev) => set({ toAddress: ev.target.value.trim() })} />
+              <input id="e-to" type="email" value={e.toAddress} placeholder="service@firma.mypurecloud.de" onChange={(ev) => set({ toAddress: ev.target.value.trim() })} />
             </div>
             <div className="field">
               <label htmlFor="e-name">Name</label>
               <input id="e-name" value={e.toName} placeholder={profile.brand.name} onChange={(ev) => set({ toName: ev.target.value })} />
             </div>
           </div>
-
-          <div className="group-header">Routing in Genesys Cloud</div>
-          <div className="group">
-            <div className="field">
-              <span className="field-label">Ziel</span>
-              <div className="segmented" style={{ margin: 0, width: 210 }}>
-                <button className={e.routeBy === 'queue' ? 'active' : ''} onClick={() => set({ routeBy: 'queue' })}>
-                  Queue
-                </button>
-                <button className={e.routeBy === 'flow' ? 'active' : ''} onClick={() => set({ routeBy: 'flow' })}>
-                  Inbound-Flow
-                </button>
-              </div>
-            </div>
-            <div className="field">
-              <label htmlFor="e-target">{e.routeBy === 'queue' ? 'Queue-ID' : 'Flow-ID'}</label>
-              <input
-                id="e-target"
-                className="mono"
-                value={e.routeBy === 'queue' ? e.queueId : e.flowId}
-                placeholder={e.routeBy === 'queue' ? 'ID der E-Mail-Queue' : 'ID des Inbound-Email-Flows'}
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(ev) => set(e.routeBy === 'queue' ? { queueId: ev.target.value.trim() } : { flowId: ev.target.value.trim() })}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="e-provider">Provider</label>
-              <input id="e-provider" value={e.provider} placeholder="Demo Phone" onChange={(ev) => set({ provider: ev.target.value })} />
-            </div>
-          </div>
           <div className="group-footer">
-            Die Mail-App legt über die angemeldete Agent-Organisation eine eingehende E-Mail-Interaktion an (<code>POST /api/v2/conversations/emails</code>, Third-Party-E-Mail). Nötig: Scope{' '}
-            <code>conversations</code> am OAuth-Client und die Berechtigung <b>Conversation › Email › Create</b> für den Agenten. Antworten aus dem Agent Desktop holt die App alle paar Sekunden ab
-            – es wird nichts per SMTP verschickt.
+            Eine Adresse, die in Genesys Cloud als E-Mail-Route angelegt ist (Admin › Routing › E-Mail › Domains › Routen) und auf eine Queue oder einen Inbound-Email-Flow zeigt. Der Agent antwortet im
+            Agent Desktop, die Antwort landet als normale E-Mail im Postfach oben. Gilt für das aktive Profil.
           </div>
 
           <div className="group">
             <div className="field">
-              <span className="field-label">Postfach</span>
-              <span className="value">
-                {mail.items.length} E-Mails{mail.waiting ? ` · ${mail.waiting} beobachtet` : ''}
-              </span>
+              <span className="field-label">Abruf</span>
+              <span className="value">{mail.syncing ? 'Läuft …' : mail.syncError ? 'Fehlgeschlagen' : mail.lastSync ? new Date(mail.lastSync).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '–'}</span>
             </div>
+            <button className="button-row" onClick={() => mailbox.refresh()} disabled={!!accountBlocker(a)}>
+              Jetzt abrufen
+            </button>
             <button
               className="button-row destructive"
               onClick={() => {
-                if (window.confirm('Alle E-Mails dieses Profils auf diesem Gerät löschen?')) mailbox.clear();
+                if (window.confirm('Lokale Kopie des Postfachs auf diesem Gerät löschen und neu abrufen? Auf dem Mailserver wird nichts gelöscht.')) mailbox.reset();
               }}
             >
-              Postfach leeren
+              Lokale Kopie zurücksetzen
             </button>
           </div>
+          {mail.syncError && <div className="notice error">{mail.syncError}</div>}
         </>
       )}
       <div style={{ height: 30 }} />

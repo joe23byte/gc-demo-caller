@@ -4,7 +4,7 @@ import { osStore, openApp, FUN_APPS, type AppId } from '../../lib/os';
 import { profilesStore, settingsStore, authStore, activeProfile } from '../../lib/controller';
 import { phone, WEBRTC_STATION_TYPE } from '../../lib/phone';
 import { messaging } from '../../lib/messaging';
-import { mailbox } from '../../lib/email';
+import { mailbox, mailBlocker, accountBlocker } from '../../lib/email';
 import { osDom } from '../../lib/os';
 import { CHANNEL_IDS } from '../../lib/storage';
 import { AppIconArt, BrandArt } from './AppIcons';
@@ -90,7 +90,10 @@ function StatusWidget() {
   const channels = CHANNEL_IDS.filter((c) => profile.messaging.channels[c].enabled);
   const connected = channels.filter((c) => chats[c].status === 'connected').length;
   const chatState = channels.length === 0 ? 'off' : connected === channels.length ? 'ok' : connected > 0 || channels.some((c) => chats[c].status === 'connecting') ? 'warn' : 'bad';
-  const mailReady = profile.email.enabled && !!auth.agent && !!(profile.email.routeBy === 'flow' ? profile.email.flowId : profile.email.queueId).trim();
+  const mail = useStore(mailbox.store);
+  useStore(settingsStore);
+  const mailMissing = mailBlocker();
+  const mailState = !profile.email.enabled ? 'off' : mailMissing ? 'bad' : mail.syncError ? 'warn' : 'ok';
 
   const rows: { label: string; state: string; text: string }[] = [
     { label: 'Telefon', state: phoneReady ? 'ok' : auth.caller ? 'warn' : 'bad', text: phoneReady ? 'Bereit' : auth.caller ? 'Kein WebRTC-Telefon' : 'Nicht angemeldet' },
@@ -99,7 +102,11 @@ function StatusWidget() {
       state: chatState,
       text: chatState === 'off' ? 'Aus' : channels.length && !profile.messaging.deploymentId && channels.every((c) => chats[c].status === 'unconfigured') ? 'Deployment fehlt' : `${connected}/${channels.length} verbunden`
     },
-    { label: 'E-Mail', state: !profile.email.enabled ? 'off' : mailReady ? 'ok' : 'bad', text: !profile.email.enabled ? 'Aus' : mailReady ? 'Bereit' : auth.agent ? 'Routing fehlt' : 'Agent-Login fehlt' }
+    {
+      label: 'E-Mail',
+      state: mailState,
+      text: mailState === 'off' ? 'Aus' : mailMissing ? (accountBlocker() ? 'Postfach fehlt' : 'Empfänger fehlt') : mail.syncError ? 'Abruf fehlgeschlagen' : 'Bereit'
+    }
   ];
 
   return (

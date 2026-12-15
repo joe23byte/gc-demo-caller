@@ -1,28 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '../../lib/store';
-import { mailbox, mailBlocker, mailRecipient, mailFromAddress } from '../../lib/email';
-import { authStore, profilesStore, settingsStore, personaName } from '../../lib/controller';
+import { mailbox, mailBlocker, mailRecipient, mailFromAddress, type MailItem } from '../../lib/email';
+import { profilesStore, settingsStore, personaName } from '../../lib/controller';
 import { openApp } from '../../lib/os';
 import { initials } from '../ui';
 import { createNav, navPop, navPush, navReset, StackView, useRoute } from './nav';
 import { BackIcon, ComposeGlyph, SearchGlyph, ChevronGlyph, ArrowUpGlyph, formatListTime, formatClock } from './common';
 import { TrashIcon } from '../Icons';
 
-type Page = 'boxes' | 'box:inbox' | 'box:sent' | `msg:${string}`;
+type Box = 'inbox' | 'junk' | 'sent';
+type Page = 'boxes' | `box:${Box}` | `msg:${string}`;
+
+const BOX_TITLES: Record<Box, string> = { inbox: 'Eingang', junk: 'Werbung', sent: 'Gesendet' };
+const inBox = (m: MailItem, box: Box) => (box === 'sent' ? m.box === 'sent' : m.box === 'inbox' && !!m.junk === (box === 'junk'));
+const boxOf = (m: MailItem): Box => (m.box === 'sent' ? 'sent' : m.junk ? 'junk' : 'inbox');
 const nav = createNav<Page>('boxes');
 navPush(nav, 'box:inbox');
 
 interface Draft {
   subject: string;
   text: string;
-  reply?: boolean;
+  replyTo?: MailItem;
 }
 
 const composeStore = { open: null as null | ((d: Draft) => void) };
 
 function MailboxList() {
   const { items } = useStore(mailbox.store);
-  const unread = items.filter((m) => m.box === 'inbox' && !m.read).length;
+  const unread = items.filter((m) => inBox(m, 'inbox') && !m.read).length;
+  const junk = items.filter((m) => inBox(m, 'junk') && !m.read).length;
   const sent = items.filter((m) => m.box === 'sent').length;
   return (
     <div className="mail-page">
@@ -38,6 +44,12 @@ function MailboxList() {
           <span className="trailing">{unread || ''}</span>
           <ChevronGlyph size={14} className="chev" />
         </button>
+        <button className="row tappable mail-box-row" onClick={() => navPush(nav, 'box:junk')}>
+          <span className="mail-box-icon">🚫</span>
+          <span className="row-main">Werbung</span>
+          <span className="trailing">{junk || ''}</span>
+          <ChevronGlyph size={14} className="chev" />
+        </button>
         <button className="row tappable mail-box-row" onClick={() => navPush(nav, 'box:sent')}>
           <span className="mail-box-icon">📤</span>
           <span className="row-main">Gesendet</span>
@@ -50,10 +62,11 @@ function MailboxList() {
   );
 }
 
-function MessageList({ box }: { box: 'inbox' | 'sent' }) {
-  const { items, waiting } = useStore(mailbox.store);
-  const list = items.filter((m) => m.box === box);
-  const sending = list.some((m) => m.status === 'sending');
+function MessageList({ box }: { box: Box }) {
+  const { items, syncing, lastSync, syncError } = useStore(mailbox.store);
+  const list = items.filter((m) => inBox(m, box));
+  const sending = items.some((m) => m.status === 'sending');
+  const status = sending ? 'Senden …' : syncing ? 'Suche nach E-Mails …' : syncError ? 'Abruf fehlgeschlagen' : lastSync ? `Aktualisiert um ${formatClock(lastSync)}` : 'Tippen zum Abrufen';
   return (
     <div className="mail-page with-toolbar">
       <div className="mail-nav">
@@ -62,14 +75,26 @@ function MessageList({ box }: { box: 'inbox' | 'sent' }) {
         </button>
         <span className="mail-nav-btn">Bearbeiten</span>
       </div>
-      <h1 className="large-title">{box === 'inbox' ? 'Eingang' : 'Gesendet'}</h1>
+      <h1 className="large-title">{BOX_TITLES[box]}</h1>
       <div className="mail-search" aria-hidden="true">
         <SearchGlyph size={15} /> Suchen
       </div>
+      {syncError && box !== 'sent' && (
+        <div className="notice error" style={{ margin: '0 16px 10px' }}>
+          {syncError}
+          <div className="notice-actions">
+            <button onClick={() => openApp('settings', 'mail')}>Einstellungen öffnen</button>
+          </div>
+        </div>
+      )}
       {list.length === 0 ? (
         <div className="empty">
-          <div className="empty-title">{box === 'inbox' ? 'Keine E-Mails' : 'Nichts gesendet'}</div>
-          {box === 'inbox' ? 'Antworten aus dem Agent Desktop erscheinen hier, sobald der Agent die E-Mail beantwortet hat.' : 'Neue E-Mail über das Symbol unten rechts schreiben.'}
+          <div className="empty-title">{box === 'sent' ? 'Nichts gesendet' : 'Keine E-Mails'}</div>
+          {box === 'inbox'
+            ? 'Antworten aus dem Agent Desktop kommen als normale E-Mail in dieses Postfach; die App ruft es regelmäßig ab.'
+            : box === 'junk'
+              ? 'Landet eine Antwort aus Genesys Cloud im Spam-Ordner des Postfachs, erscheint sie hier.'
+              : 'Neue E-Mail über das Symbol unten rechts schreiben.'}
         </div>
       ) : (
         <ul className="mail-list">
@@ -101,7 +126,9 @@ function MessageList({ box }: { box: 'inbox' | 'sent' }) {
       )}
       <div className="mail-toolbar">
         <span />
-        <span className="mail-toolbar-status">{sending ? 'Senden …' : waiting > 0 ? `Warte auf Antworten (${waiting})` : 'Gerade aktualisiert'}</span>
+        <button className="mail-toolbar-status" onClick={() => mailbox.refresh()} style={syncError && !syncing ? { color: 'var(--red)' } : undefined}>
+          {status}
+        </button>
         <button className="mail-tool" onClick={() => composeStore.open?.({ subject: '', text: '' })} aria-label="Neue E-Mail">
           <ComposeGlyph size={23} />
         </button>
@@ -133,14 +160,14 @@ function MessageView({ id }: { id: string }) {
     composeStore.open?.({
       subject: /^(aw|re):/i.test(m.subject) ? m.subject : `AW: ${m.subject}`,
       text: `\n\nAm ${new Date(m.time).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })} schrieb ${fromName}:\n${quoted}`,
-      reply: true
+      replyTo: m
     });
   };
   return (
     <div className="mail-page with-toolbar">
       <div className="mail-nav">
         <button className="mail-back" onClick={() => navPop(nav)}>
-          <BackIcon size={22} /> {m.box === 'inbox' ? 'Eingang' : 'Gesendet'}
+          <BackIcon size={22} /> {BOX_TITLES[boxOf(m)]}
         </button>
       </div>
       <div className="mail-head">
@@ -156,7 +183,7 @@ function MessageView({ id }: { id: string }) {
       <h2 className="mail-title">{m.subject}</h2>
       <div className="mail-meta">
         {new Date(m.time).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })} um {formatClock(m.time)}
-        {m.conversationId && <> · Interaktion {m.conversationId.slice(0, 8)}</>}
+        {m.junk && <> · im Spam-Ordner</>}
       </div>
       {m.status === 'failed' && <div className="notice error">{m.error || 'Nicht gesendet'}</div>}
       <div className="mail-body">{m.text}</div>
@@ -189,7 +216,6 @@ function MessageView({ id }: { id: string }) {
 }
 
 function Compose({ draft, onClose }: { draft: Draft; onClose: () => void }) {
-  useStore(authStore);
   useStore(profilesStore);
   const { persona } = useStore(settingsStore);
   const [subject, setSubject] = useState(draft.subject);
@@ -208,7 +234,7 @@ function Compose({ draft, onClose }: { draft: Draft; onClose: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await mailbox.send(subject, text);
+      await mailbox.send(subject, text, draft.replyTo);
       close();
     } catch (e) {
       setError((e as Error).message);
@@ -245,7 +271,7 @@ function Compose({ draft, onClose }: { draft: Draft; onClose: () => void }) {
         <div className="compose-field">
           <span>An:</span>
           <span className="compose-chip" title={to.address}>
-            {to.name || to.address}
+            {to.address ? to.name || to.address : 'Keine Adresse'}
           </span>
         </div>
         <div className="compose-field">
@@ -254,19 +280,19 @@ function Compose({ draft, onClose }: { draft: Draft; onClose: () => void }) {
         </div>
         <div className="compose-field">
           <span>Betreff:</span>
-          <input value={subject} onChange={(e) => setSubject(e.target.value)} aria-label="Betreff" autoFocus={!draft.reply} />
+          <input value={subject} onChange={(e) => setSubject(e.target.value)} aria-label="Betreff" autoFocus={!draft.replyTo} />
         </div>
         <textarea
           className="compose-body"
           value={text}
           onChange={(e) => setText(e.target.value)}
           aria-label="Nachricht"
-          autoFocus={draft.reply}
-          onFocus={(e) => draft.reply && e.currentTarget.setSelectionRange(0, 0)}
-          placeholder={draft.reply ? '' : `\n\nViele Grüße\n${personaName(persona)}`}
+          autoFocus={!!draft.replyTo}
+          onFocus={(e) => draft.replyTo && e.currentTarget.setSelectionRange(0, 0)}
+          placeholder={draft.replyTo ? '' : `\n\nViele Grüße\n${personaName(persona)}`}
         />
         <div className="compose-foot">
-          Wird als eingehende E-Mail-Interaktion in Genesys Cloud angelegt{draft.reply ? ' (Antworten erzeugen eine neue Interaktion)' : ''}.
+          Wird per SMTP von {mailFromAddress()} gesendet{to.address ? ` an ${to.address}` : ''}{draft.replyTo ? ' – als Antwort, damit Genesys Cloud sie der bestehenden Unterhaltung zuordnet' : ''}.
         </div>
       </div>
     </div>
@@ -276,12 +302,17 @@ function Compose({ draft, onClose }: { draft: Draft; onClose: () => void }) {
 export function MailApp() {
   const [draft, setDraft] = useState<Draft | null>(null);
   composeStore.open = setDraft;
+  useEffect(() => {
+    mailbox.setActive(true);
+    return () => mailbox.setActive(false);
+  }, []);
   useRoute((route) => {
     if (route === 'compose') setDraft({ subject: '', text: '' });
     else if (route.startsWith('mail:')) {
       const id = route.slice(5);
+      const item = mailbox.store.get().items.find((m) => m.id === id);
       queueMicrotask(() => mailbox.markRead(id));
-      navReset(nav, ['boxes', 'box:inbox', `msg:${id}`]);
+      navReset(nav, ['boxes', `box:${item ? boxOf(item) : 'inbox'}`, `msg:${id}`]);
     }
   });
   return (
@@ -290,7 +321,7 @@ export function MailApp() {
         nav={nav}
         pageKey={(p) => p}
         render={(page) =>
-          page === 'boxes' ? <MailboxList /> : page === 'box:inbox' ? <MessageList box="inbox" /> : page === 'box:sent' ? <MessageList box="sent" /> : <MessageView id={page.slice(4)} />
+          page === 'boxes' ? <MailboxList /> : page.startsWith('box:') ? <MessageList box={page.slice(4) as Box} /> : <MessageView id={page.slice(4)} />
         }
       />
       {draft && <Compose draft={draft} onClose={() => setDraft(null)} />}

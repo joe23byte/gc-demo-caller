@@ -45,9 +45,9 @@ Ein iPhone-Simulator für Genesys-Cloud-Demos: Er zeigt die komplette Kundenpers
 - Text, Links, Fett/Kursiv, Quick Replies, Karten/Karussells mit Buttons, Bilder und Anhänge vom Bot bzw. Agenten, Tippindikator, Lesestatus.
 - Unterhaltungen bleiben über ein Neuladen hinweg bestehen; „Neue Unterhaltung starten“ beginnt eine frische Sitzung.
 
-**Mail** – E-Mails an das Unternehmen schreiben, die als eingehende E-Mail-Interaktion in Genesys Cloud landen; Antworten des Agenten erscheinen im Posteingang (siehe [unten](#e-mail)).
+**Mail** – echtes Postfach per SMTP/IMAP: E-Mails an eine E-Mail-Route in Genesys Cloud schreiben; Antworten des Agenten kommen als normale E-Mail zurück und erscheinen im Posteingang (siehe [unten](#e-mail)).
 
-**Kunden-App** – Name, Icon (Logo-Upload oder Kürzel), Farbe, Slogan und Service-Nummer frei wählbar; Vorlagen für AOK, Barmer, TK und DAK. Die App bietet Chat (Bot), Anruf bei der Service-Nummer und Nachricht per E-Mail.
+**Kunden-App** – Name, Icon (Logo-Upload oder Kürzel), Farbe, Slogan und Service-Nummer frei wählbar; Vorlagen für AOK, Barmer, TK und DAK. Die App bietet Chat (Bot), Anruf bei der Service-Nummer und Nachricht per E-Mail. Unter Einstellungen → Kunden-App ausblendbar.
 
 **Zusatz-Apps** (zum Auflockern, unter Einstellungen → Anzeige & Hintergrund → „Zusatz-Apps anzeigen“ ausblendbar):
 
@@ -240,13 +240,15 @@ Unterstützt werden Text, Quick Replies, Buttons, Karten und Karussells, Bilder 
 
 ## E-Mail
 
-Die Mail-App legt beim Senden über die angemeldete **Agent-Organisation** eine eingehende E-Mail-Interaktion an (`POST /api/v2/conversations/emails`, Richtung INBOUND, Third-Party-Provider). Es wird nichts per SMTP verschickt, eine echte Mail-Domain ist nicht nötig. Antworten aus dem Agent Desktop ruft die App alle 6 Sekunden über `GET /api/v2/conversations/emails/{id}/messages` ab und zeigt sie im Posteingang.
+Die Mail-App ist ein echtes Postfach: Der Kunde schreibt per **SMTP** von einem eigenen Demo-Postfach an eine Adresse, die in Genesys Cloud als **E-Mail-Route** angelegt ist. Die Mail läuft wie in Produktion über Route, Inbound-Email-Flow bzw. Queue zum Agenten. Dessen Antwort aus dem Agent Desktop kommt als normale E-Mail zurück; die App ruft das Postfach per **IMAP** ab (alle 15 Sekunden, solange die Mail-App offen ist oder kürzlich gesendet wurde, sonst jede Minute) und zeigt neue Mails als Banner. Eine Agent-Anmeldung ist dafür nicht nötig.
 
-1. Agent-Organisation anmelden: **Einstellungen → Genesys Cloud → Agent-Anmeldung verwenden** (siehe [Optionale Agent-Org](#optionale-agent-org)).
-2. Dem Agenten die Berechtigung **Conversation › Email › Create** geben (`conversation:email:create`). Der OAuth-Client braucht den Scope `conversations`, der ohnehin gesetzt ist.
-3. Unter **Einstellungen → Mail** die Empfängeradresse und entweder eine **Queue-ID** (direkt in die Queue) oder die ID eines **Inbound Email Flows** eintragen.
+Browser können kein SMTP/IMAP sprechen. Deshalb gehen Senden und Abrufen über die Serverfunktion `api/mail.ts` derselben Vercel-Bereitstellung. Sie bekommt die Zugangsdaten mit jeder Anfrage und speichert nichts.
 
-Absender ist die E-Mail-Adresse aus dem Kundenprofil. Antwortet der Kunde auf eine Agenten-Mail, entsteht eine neue Interaktion, denn die API kann keinen Kundentext an eine bestehende Konversation anhängen.
+1. **Genesys Cloud:** Unter **Admin › Routing › E-Mail › Domains** eine Domain (z. B. die kostenlose `*.mypurecloud.de`-Subdomain) und darin eine **Route** anlegen, z. B. `service@…`, die auf eine Queue oder einen Inbound-Email-Flow zeigt.
+2. **Demo-Postfach:** ein Postfach, das IMAP und SMTP mit Passwort erlaubt – eigene Domain beim Hoster (IONOS, Strato, all-inkl …), GMX/Web.de (IMAP/SMTP im Postfach freischalten) oder Gmail (App-Passwort, dafür ist die Bestätigung in zwei Schritten nötig). **Outlook.com und Microsoft 365 gehen nicht**, dort ist die Passwort-Anmeldung abgeschaltet.
+3. **In der App:** **Einstellungen → Mail** → E-Mail-Adresse und Passwort eintragen, **Server ermitteln** (Thunderbird-Datenbank, Autoconfig der Domain oder Mail-Hoster laut MX-Eintrag), **Verbindung testen**, dann unter „Empfänger“ die Adresse der Genesys-Route eintragen.
+
+Antworten des Kunden enthalten `In-Reply-To`/`References`, damit Genesys Cloud sie der bestehenden Unterhaltung zuordnet. Mails aus dem Spam-Ordner des Postfachs erscheinen im Postfach „Werbung“. Löschen in der App entfernt Mails nur auf diesem Gerät, nie auf dem Server.
 
 ---
 
@@ -332,7 +334,7 @@ Voraussetzung: Node.js 20 oder neuer (empfohlen 22, siehe `.nvmrc`).
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5173 (inkl. /api/mail)
 npm run build      # Typprüfung + Produktions-Build nach dist/
 npm run preview    # Produktions-Build lokal auf http://localhost:4173 (mit denselben Headern wie Vercel)
 npm run typecheck  # nur Typprüfung
@@ -362,7 +364,7 @@ src/
 ├─ lib/
 │  ├─ os.ts              Vordergrund-App, Öffnen/Schließen-Animationen, Home-Geste, Banner
 │  ├─ messaging.ts       Web Messaging Guest API (WebSocket) pro Kanal, Verlauf, Ungelesen
-│  ├─ email.ts           Third-Party-E-Mail über die Agent-Org, Postfach, Abholen der Antworten
+│  ├─ email.ts           Postfach: Senden/Abrufen über /api/mail, Abrufintervall, Banner
 │  ├─ auth.ts            PKCE-Login (Pop-up/Weiterleitung), Callback-Verarbeitung
 │  ├─ phone.ts           WebRTC-SDK-Anbindung, Anrufablauf, DTMF, Geräte
 │  ├─ agent.ts           Agent-Org: aktive Interaktion erkennen, Mikrofon steuern
@@ -373,6 +375,8 @@ src/
 │  ├─ regions.ts         Genesys-Cloud-Regionen
 │  └─ storage.ts         localStorage / sessionStorage
 └─ styles.css            iOS-Design, Hell- und Dunkelmodus
+api/mail.ts              Vercel-Funktion: SMTP/IMAP-Relay für die Mail-App
+server/mail.ts           Senden (nodemailer), Abrufen (imapflow), Verbindungstest, Server-Ermittlung
 ```
 
 ---
@@ -382,13 +386,15 @@ src/
 | Daten | Speicherort |
 | --- | --- |
 | Profile, Favoriten, Anrufliste, Einstellungen, Kundenprofil, Branding | `localStorage` (keine Geheimnisse) |
-| Chat-Verläufe, Gast-Sitzungs-IDs, E-Mails | `localStorage`, pro Profil |
+| Chat-Verläufe, Gast-Sitzungs-IDs | `localStorage`, pro Profil |
+| E-Mails (lokale Kopie) | `localStorage`, pro Postfach |
+| Passwort des Demo-Postfachs | `localStorage` dieses Browsers; geht nur per HTTPS an die eigene Serverfunktion `/api/mail`, die nichts speichert – deshalb ein eigenes Demo-Postfach verwenden |
 | Audio-Dateien | `IndexedDB` |
 | Access Tokens | Arbeitsspeicher; zusätzlich `sessionStorage` des Tabs, solange „Anmeldung im Tab merken“ aktiv ist (Standard), damit ein Neuladen keine erneute Anmeldung erfordert |
 | PKCE Code Verifier | Arbeitsspeicher, bei Weiterleitung kurzzeitig `sessionStorage`; nach dem Token-Austausch gelöscht |
 | Client Secrets | **nirgends** – PKCE benötigt keines |
 
-- Kein Backend, keine zentrale Datenbank, keine Telemetrie, kein Tracking, keine externen Schriftarten oder CDNs.
+- Keine zentrale Datenbank, keine Telemetrie, kein Tracking, keine externen Schriftarten oder CDNs. Einziger Server-Teil ist das zustandslose Mail-Relay `/api/mail`; es verbindet sich nur mit öffentlichen Mailservern auf den üblichen Ports (IMAP 143/993, SMTP 25/465/587/2525).
 - Abmelden widerruft das Token bei Genesys (`DELETE /api/v2/tokens/me`). Manuell eingegebene Tokens werden nur verworfen.
 - Die Content Security Policy erlaubt Verbindungen nur zu Genesys-Cloud-Domains. Bilder dürfen von beliebigen HTTPS-Quellen geladen werden, weil Bot-Avatare, Kartenbilder und Anhänge von Genesys- und Kunden-Domains kommen.
 - Das Diagnose-Log entfernt Tokens, Autorisierungscodes, SDP, OAuth-State und kürzt Rufnummern auf die letzten Ziffern.
@@ -431,8 +437,10 @@ Ein vertraulicher OAuth-Client (mit Client Secret) wird für keinen Anwendungsfa
 | Chat bleibt bei „Verbinde …“ oder meldet einen Fehler | Region und Deployment-ID prüfen, Deployment muss aktiv sein und die App-Domain unter „Allowed Domains“ erlauben |
 | Chat verbunden, aber keine Antwort | Inbound Message Flow des Deployments prüfen (veröffentlicht? Bot oder Queue mit verfügbarem Agenten?) |
 | „In einem anderen Fenster aktiv“ | Die App ist in einem weiteren Tab offen; dort schließen oder im Chat „Erneut verbinden“ |
-| Mail: HTTP 403 | Agent braucht „Conversation › Email › Create“, OAuth-Client den Scope `conversations` |
-| Mail kommt an, aber keine Antwort im Posteingang | Der Agent muss im Agent Desktop auf die E-Mail antworten (Senden); die App muss in diesem Moment geöffnet sein |
+| Mail: „Anmeldung abgelehnt“ | Benutzername/Passwort prüfen; Gmail braucht ein App-Passwort, GMX/Web.de eine Freischaltung von IMAP/SMTP |
+| Mail: „Verschlüsselung passt nicht zum Port“ | 465/993 = SSL/TLS, 587/143 = STARTTLS |
+| Mail gesendet, aber keine Interaktion in Genesys | Empfängeradresse muss exakt einer E-Mail-Route entsprechen; Route, Flow bzw. Queue prüfen |
+| Antwort des Agenten fehlt | Postfach „Werbung“ (Spam) prüfen; „Jetzt abrufen“ in Einstellungen → Mail |
 
 Für Support-Fälle: **Einstellungen → Diagnose → Diagnosebereich anzeigen**, Problem reproduzieren und das Log kopieren. Es enthält keine Tokens und keine vollständigen Rufnummern.
 
