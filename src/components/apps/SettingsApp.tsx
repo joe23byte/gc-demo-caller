@@ -133,7 +133,7 @@ function Root() {
             onClick={() => go('messaging')}
           />
           <NavRow icon={<AppIconArt app="mail" brand={profile.brand} size={29} />} label="Mail" value={profile.email.enabled ? (mailBlocker() ? 'Unvollständig' : 'Bereit') : 'Aus'} onClick={() => go('mail')} />
-          <NavRow icon={<BrandArt brand={profile.brand} size={29} />} label="Kunden-App" value={appLabel('app')} onClick={() => go('brand')} />
+          <NavRow icon={<BrandArt brand={profile.brand} size={29} />} label="Kunden-App" value={profile.messaging.channels.app.enabled ? appLabel('app') : 'Aus'} onClick={() => go('brand')} />
         </div>
 
         <div className="group">
@@ -487,11 +487,22 @@ function BrandPage() {
   useStore(profilesStore);
   const settings = useStore(settingsStore);
   const fileRef = useRef<HTMLInputElement>(null);
-  const brand = activeProfile().brand;
+  const profile = activeProfile();
+  const brand = profile.brand;
   const set = (patch: Partial<BrandConfig>) => updateActiveProfile({ brand: patch });
+  const shown = profile.messaging.channels.app.enabled;
 
   return (
     <SubPage title="Kunden-App">
+      <div className="group">
+        <div className="field">
+          <span className="field-label" style={{ flex: 1, width: 'auto' }}>
+            Kunden-App anzeigen
+          </span>
+          <Switch on={shown} label="Kunden-App anzeigen" onChange={(v) => updateActiveProfile({ messaging: { channels: { app: { enabled: v } } } })} />
+        </div>
+      </div>
+      <div className="group-footer">Ausgeblendet verschwindet das App-Icon; Marke, Farbe und Logo gelten weiterhin für die Marken-Website in Safari und die Karten-Schnellsuche.</div>
       <div className={`brand-preview wp-${settings.wallpaper}`}>
         <span className="home-icon">
           <span className="home-icon-art">
